@@ -1,5 +1,7 @@
 {% extends "viewmaster/base_generic.html" %}
-{% block title %}<title>Add Movie</title>{% endblock %}
+{% block title %}
+<title>{% if movie %}Edit{% else %}Add{% endif %} Movie</title>
+{% endblock %}
 
 {% block css %}
   {% load static %}
@@ -7,7 +9,7 @@
 {% endblock %}
  
 {% block content %}
-   <h4>Add Movie</h4>	
+   <h4>{% if movie %}Edit{% else %}Add{% endif %} Movie{% if movie %} ({{ movie.id }}){% endif %}</h4>	
     <form id="add-form" method="post">
       {% csrf_token %}
       <fieldset>
@@ -167,11 +169,28 @@
    	  </fieldset>
       <input id="save" type="submit" value="Save" class="btn btn-primary">
       <button class="btn btn-warning" onclick="javascript:history.back();">Back</button>
-      <button class="btn btn-info" onclick="window.location.href='{% url 'viewmaster:movie-list' %}'">Cancel</button>
+      <button id="cancelBtn" class="btn btn-info">Cancel</button>
+  	  {% if movie %}
+  	  	<button id="deleteBtn" class="btn btn-danger">Delete</button>
+  	  {% endif %}
     </form>
 {% endblock %}
 
 {% block javascript %}
+  <script>
+    {% if movie %}
+        // Redirect DELETE to a confirmation page
+        document.getElementById("deleteBtn").onclick = function () {
+            window.location.href = "{% url 'viewmaster:movie-delete' movie.id %}";
+            return false;  // So that form is not submitted and form URL used
+        }
+    {% endif %}
+    document.getElementById("cancelBtn").onclick = function () {
+        window.location.href = "{% url 'viewmaster:movie-list' %}";
+        return false;  // So that form is not submitted and form URL used
+    }
+  </script>
+
   {% load static %}
   <script nonce="{{request.csp_nonce}}" src="{% static 'viewmaster/js/form-validator.js' %}"></script>
   <script nonce="{{request.csp_nonce}}" src="{% static 'viewmaster/js/enhanced-tool-tips.js' %}"></script>
