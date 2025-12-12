@@ -22,14 +22,15 @@ RUN pip3 install "poetry==$POETRY_VERSION"
 
 # Copy over all needed files
 WORKDIR /code
-COPY README.txt poetry.lock pyproject.toml runserver.bash /code/
+
+COPY README.txt poetry.lock pyproject.toml runserver.bash LICENSE /code/
 COPY movie_library/ /code/movie_library/
 
 RUN chmod +x /code/runserver.bash
 
 # setup tools for environment, using pyproject.toml file
 RUN poetry config virtualenvs.create false && \
-    poetry install
+    poetry install --no-root
 
 EXPOSE 80
 

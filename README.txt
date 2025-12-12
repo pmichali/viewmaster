@@ -107,3 +107,33 @@ entries from the list of candidates, and then save that information. If the sele
 match, rather than confirming, you can go back and select another candidate, skip the movie or quit.
 
 Each time you run the script, it will process the remaining files.
+
+
+BACKING UP DATABASE
+===================
+
+./exec-into-db-pod
+pg_dump -U viewmasterer -W -F t viewmasterdb > viewmasterdb.tar
+[enter password]
+exit
+
+./move-backup
+
+
+BUILDING/DEPPLOYNG FOR KUBERNETES
+=================================
+
+From top directory, with docker desktop running…
+
+docker buildx build . -t pmichali/viewmaster-app:v0.3.3
+docker push pmichali/viewmaster-app:v0.3.3
+cd deploy/
+
+Deploy app:
+kubectl apply -f deployment.yaml
+
+cd ..
+./delete-pod
+
+
+
