@@ -68,11 +68,11 @@ class MovieListView(ListView):
             phrase = request.POST.get("phrase")
             how = request.POST.get("search_by", "title")
             if how == "actors":
-                movies = movies.filter(actors__icontains=phrase)
+                movies = movies.filter(imdb_info__actors__icontains=phrase)
             elif how == "directors":
-                movies = movies.filter(directors__icontains=phrase)
+                movies = movies.filter(imdb_info__directors__icontains=phrase)
             elif how == "plot":
-                movies = movies.filter(plot__icontains=phrase)
+                movies = movies.filter(imdb_info__plot__icontains=phrase)
             else:  # Default is title
                 movies = movies.filter(title__icontains=phrase)
         if not show_ld:
