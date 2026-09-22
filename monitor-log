@@ -10,4 +10,4 @@ do
 	sleep 5
 done
 echo "Monitoring log..."
-kubectl logs -f -n viewmaster `kubectl get pod -n viewmaster -l tier=app | cut -f1 -d" " | tail -1` ${WHICH}
+kubectl logs -f -n viewmaster deploy/viewmaster ${WHICH}

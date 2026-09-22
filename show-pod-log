@@ -4,4 +4,4 @@ if [ $# -eq 0 ]; then
 else
     WHICH="-c $1"
 fi
-kubectl logs -n viewmaster `kubectl get pod -n viewmaster -l tier=app | cut -f1 -d" " | tail -1` ${WHICH}
+kubectl logs -n viewmaster deploy/viewmaster ${WHICH}
