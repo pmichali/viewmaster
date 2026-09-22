@@ -58,18 +58,3 @@ spec:
               mountPath: /vol/web
             - name: nginx-config
               mountPath: /etc/nginx/conf.d
-
-        # - image: pmichali/viewmaster-proxy:latest
-        #   imagePullPolicy: Always
-        #   name: proxy
-        #   ports:
-        #     - containerPort: 8000
-        #       name: proxy
-        #   volumeMounts:
-        #     - name: viewmaster-app-data
-        #       mountPath: /vol/web
-        #   env:
-        #     - name: APP_HOST
-        #       value: '127.0.0.1'
-        #     - name: APP_PORT
-        #       value: '8080'
