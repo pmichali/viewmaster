@@ -1,8 +1,8 @@
 # Backups - Progress
 
 ## Current State
-- **Last completed checkpoint:** step 6, 2026-12-14
-- **Next:** step 5 (ask first); step 4, after the next runs: app Sunday 2026-12-20 23:00 UTC, database 2027-01-01 22:00 UTC
+- **Last completed checkpoint:** step 5, 2026-12-14
+- **Next:** step 4, after the next runs: app Sunday 2026-12-20 23:00 UTC, database 2027-01-01 22:00 UTC
 
 ## Steps
 | Step | What | Status |
@@ -11,7 +11,7 @@
 | 2 | Apply them (`kubectl diff -f` first): `kubectl apply -f deploy/pvc.yaml -f deploy/postgres.yaml` | Done 2026-12-14 |
 | 3 | Check that each volume has the job's label: `kubectl get volumes.longhorn.io -n longhorn-system --show-labels` | Done 2026-12-14 |
 | 4 | After the job's next run, check that each volume has a new backup | To do |
-| 5 | Document backup and restore, including recreating the app from nothing (and that the jobs must exist first) | To do |
+| 5 | Document backup and restore, including recreating the app from nothing (and that the jobs must exist first): `RESTORE.md` | Done 2026-12-14; replacing a live claim and a new cluster are untried |
 | 6 | Try a restore of a Longhorn backup into a temporary claim or namespace, leaving the live app alone. Plan: `RESTORE-TEST.md` | Done 2026-12-14; temporary resources removed |
 | 7 | Decide whether the database should be backed up weekly rather than monthly | To do |
 | 8 | Check whether the committed `deploy/viewmaster-secrets.env` holds only dummy values, as `README.txt` says (the user checks) | To do |
