@@ -2,7 +2,7 @@
 
 ## Current State
 - **Last completed checkpoint:** step 8, 2026-12-14
-- **Next:** optionally push to GitHub (forced); step 4, after the next runs: both volumes Sunday 2026-12-20 23:00 UTC, database monthly 2027-01-01 22:00 UTC
+- **Next:** step 4, after the next runs: both volumes Sunday 2026-12-20 23:00 UTC, database monthly 2027-01-01 22:00 UTC
 
 ## Steps
 | Step | What | Status |
@@ -14,7 +14,7 @@
 | 5 | Document backup and restore, including recreating the app from nothing (and that the jobs must exist first): `RESTORE.md` | Done 2026-12-14; replacing a live claim and a new cluster are untried |
 | 6 | Try a restore of a Longhorn backup into a temporary claim or namespace, leaving the live app alone. Plan: `RESTORE-TEST.md` | Done 2026-12-14; temporary resources removed |
 | 7 | Decide whether the database should be backed up weekly rather than monthly | Both (D-004); applied 2026-12-14 |
-| 8 | Check whether the committed `deploy/viewmaster-secrets.env` holds only dummy values, as `README.txt` says (the user checks) | Removed from local and `origin` history 2026-12-14; values changed by the user 2026-12-14, app works; GitHub not updated |
+| 8 | Check whether the committed `deploy/viewmaster-secrets.env` holds only dummy values, as `README.txt` says (the user checks) | Removed from local and `origin` history 2026-12-14; values changed by the user 2026-12-14, app works; GitHub force-pushed by the user 2026-12-14 |
 | 9 | Decide whether the old `covers.tgz` on the app volume (April 2025) is still wanted | Removed 2026-12-14; copy in `~/workspace/backups/viewmaster/` |
 
 ## Checks Last Run
@@ -37,8 +37,8 @@
 ## Step 8 (2026-12-14)
 - `git filter-repo` removed `deploy/viewmaster-secrets.env` and `movie_library/dev-setup.bash` from every branch and tag in
   the local repository and `origin`. Commit IDs changed. No other file differs on any branch or tag.
-- GitHub (`upstream`, public) still has the early commits with the secrets file. It does not have the current OMDb key. A
-  later push must be forced; do not pull or merge from it first.
+- GitHub (`upstream`, public) was force-pushed: `master` and all version tags match the local history, with neither secrets
+  file in any of them. GitHub may still show the old commits to someone who has their IDs; forks keep their own copies.
 - Real values are in `~/workspace/secrets/viewmaster/prod.env`. The user deleted the old files and the copies of both
   repositories from before the rewrite. To change values again: `docs/SECRETS.md`.
 
