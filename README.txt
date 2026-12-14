@@ -10,16 +10,24 @@ When completed you can access locally using IP of the viewmaster service and por
 remotely with your provided domain name.
 
 
-UPDATE TO INSTRUCTIONS FOR VIEWMASTER 0.2.x
-===========================================
+SECRETS
+=======
 
-NOTE: Will update blog for new instructions.
+The secret values are not kept in this repository. Put them in ~/workspace/secrets/viewmaster/prod.env,
+using the names in deploy/prod.env.example, as plain NAME=value lines (no "export", and no quotes).
 
-The deploy/viewmaster-secrets.env file in Git has dummy values that you must modify for your
-use. To make things easier (and not risking committing the updated file with live data), I
-renamed the file to viewmaster-secrets.env.template in the Git repo. You can then copy the file
-to viewmaster-secrets.env and modify it for use with the app, and not not worry about committing
-any private info to Git.
+To change values in a running app, follow docs/SECRETS.md.
+
+Then create or update the viewmaster-secrets Secret in the cluster with:
+
+make secrets
+
+The Secret then holds exactly what is in the file. A running app must be restarted to use changed values:
+
+kubectl rollout restart deployment viewmaster -n viewmaster
+
+Changing POSTGRES_PASSWORD does not change the password of an existing database. Change that first, with
+\password in "kubectl exec -it -n viewmaster deploy/postgres -- psql -U <POSTGRES_USER> -d <POSTGRES_DB>".
 
 
 USING OMDB FOR MOVIE INFO
@@ -48,13 +56,9 @@ This new feature requires that you obtain an API key from http://www.omdbapi.com
 web site, clicking on the API KEY tab, and then entering the email address you want to use. You are
 limited to 1,000 requests per day, unless you become a patron (paid) member.
 
-The key will be emailed to you and you must enter it into the secrets file (for production use)
-and bash script (for local use of app and import tool):
-
-deploy/viewmaster-secrets.env
-movie_library/dev-setup.bash
-
-The latter is a created file, as described in the next section.
+The key will be emailed to you and you must enter it as OMDB_API_KEY in the secrets file,
+~/workspace/secrets/viewmaster/prod.env (see SECRETS). For local use of the app and import tool,
+create dev.env from it, as described in the next section.
 
 
 LOCAL DEVELOPMENT
@@ -67,36 +71,19 @@ service/viewmaster-postgres-dev exposed
 
 Then, note the IP address of the viewmaster-postgres-dev service.
 
-Create a dev-setuo.bash in viewmaster/movie_library/ with values from deploy/viewmaster-secrets.env, but
-using export clause, so file can be sourced:
+Then, from the top directory, create ~/workspace/secrets/viewmaster/dev.env from prod.env, giving that IP:
 
-export SECRET_KEY="SECRET FOR APP"
-export DB_HOST=viewmaster-postgres-dev service IP
-export POSTGRES_DB=DATABASE_NAME
-export POSTGRES_USER=DATABASE_USER
-export POSTGRES_PASSWORD="PASSWORD"
-export PUBLIC_DOMAIN=movies.YOURDOMAIN.COM
-export DEBUG=1
-export ALLOWED_HOSTS=127.0.0.1
-# export DJANGO_LOG_LEVEL="DEBUG"
-export TEST_LOG_ROOT="."
-export HOSTNAME=NAME_OF_YOUR_HOST
-export OMDB_API_KEY=KEY-REGISTERED
+python3 make-dev-setup-script.py <viewmaster-postgres-dev service IP>
 
-Note: some of the items in viewmaster-secrets.env may have single quotes (like passwords, and you'll need to
-include those inside the double quotes. For example, if you had a password='abcd', you would have an export
-line with "'abcd'".
-
-After sourcing the dev-setup.bash file, you can run "python3 manage.py CMD" from the viewmaster/movie_library
-area. First, do a 'collectstatic', and then 'runserver' command and access the service at 127.0.0.1:8000/
+After "source ~/workspace/secrets/viewmaster/dev.env", you can run "python3 manage.py CMD" from the
+viewmaster/movie_library area. First, do a 'collectstatic', and then 'runserver' command and access the
+service at 127.0.0.1:8000/
 
 
 IMPORTING IMDB INFO
 ===================
 
-In addition to sourcing the dev-setup.bash file, you can set the python path with:
-
-export PYTHONPATH=/Users/pcm/workspace/kubernetes/viewmaster/movie_library
+Source dev.env, as in LOCAL DEVELOPMENT (it also sets the python path).
 
 From viewmaster/movie_library, you can run:
 

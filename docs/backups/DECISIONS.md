@@ -25,6 +25,12 @@
 - **Why:** The catalog changes rarely, but a month is a long time to lose. Weekly alone would keep only about five weeks.
 - **Approval:** User, 2026-12-14.
 
+## D-005 Secret values are kept outside the repository
+- **Decision:** The values are in `~/workspace/secrets/viewmaster/prod.env`, and `make secrets` creates the Secret from it. The
+  old files were removed from the local and `origin` history.
+- **Why:** They were committed, and GitHub is public. Squatter and Timelord keep secrets this way.
+- **Approval:** User, 2026-12-14.
+
 ## Longhorn backup jobs on the cluster (read 2026-12-14)
 The jobs are not part of this project. A new cluster needs them before the labels do anything.
 

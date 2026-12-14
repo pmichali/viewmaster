@@ -10,7 +10,8 @@
 Backups go to the Longhorn backup target, `nfs://10.11.12.160:/longhorn/backup/`. If that server is lost, so are they.
 
 **Not in these backups**, so keep them yourself:
-- The secret values. Without a copy you must make new ones (see "Database password" below).
+- The secret values, in `~/workspace/secrets/viewmaster/prod.env`. Without a copy you must make new ones (see "Database
+  password" below).
 - This repository, and the job definitions in `picluster/longhorn-backup-schedule.yaml`.
 - The app image (`pmichali/viewmaster-app:v0.3.4`, arm64, on Docker Hub).
 
@@ -119,12 +120,9 @@ The order matters: the claims must be restored **before** applying the files tha
 2. In Longhorn, set the backup target to `nfs://10.11.12.160:/longhorn/backup/` and wait for the backups to be listed.
 3. **Create the backup jobs** `c-dif7jg` and `c-2hmz3f` from `picluster/longhorn-backup-schedule.yaml`, first removing `uid`,
    `resourceVersion`, `creationTimestamp`, `generation` and `status`. Without the jobs, the claim labels do nothing.
-4. Create the namespace and the Secret, using your copy of the real values (not the dummy file in Git):
-   ```bash
-   kubectl create namespace viewmaster
-   kubectl create secret generic viewmaster-secrets -n viewmaster --from-env-file=<path to your viewmaster-secrets.env>
-   ```
-   The key names are listed in `deploy/viewmaster-secrets.env.template`. Quotes in that file become part of the value.
+4. Put your copy of `prod.env` in `~/workspace/secrets/viewmaster/`, then run `make secrets`, which creates the namespace and
+   the Secret. The names are listed in `deploy/prod.env.example`. (`make secrets` uses the context
+   `kubernetes-admin@cluster.local`; set `KUBE_CONTEXT` if the new cluster's differs.)
 5. Apply `deploy/viewmaster-configmap.yaml` and `deploy/nginx-config.yaml`.
 6. Create **both** claims from their backups (above).
 7. Apply `deploy/postgres.yaml`, `deploy/deployment.yaml` and `deploy/service.yaml`. Run `kubectl diff -f` on each first.
@@ -134,6 +132,8 @@ The order matters: the claims must be restored **before** applying the files tha
 creates its database tables when it starts.
 
 ### Database password
+See also `../SECRETS.md`.
+
 A restored database keeps the user, password and database name it had when backed up. Changing the Secret does not change
 them. Use the same values, or set the new password inside the database pod:
 `kubectl exec -it -n viewmaster deploy/postgres -- psql -U viewmasterer -d viewmasterdb`, then `\password`.

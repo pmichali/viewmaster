@@ -12,7 +12,8 @@ A Django app that keeps a catalog of the movies I own. It runs only on the local
 
 Never read, print, copy or commit these, or quote their contents:
 
-- `deploy/viewmaster-secrets.env` and `movie_library/dev-setup.bash`
+- everything in `~/workspace/secrets/viewmaster/`
+- `deploy/viewmaster-secrets.env` and `movie_library/dev-setup.bash` (the old places)
 - `viewmasterdb-*.tar` and `temp/` (database dumps)
 
 Also never display a Kubernetes Secret or the environment of a pod. If a task needs a secret, ask me to do that part.
