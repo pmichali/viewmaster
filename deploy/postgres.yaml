@@ -20,8 +20,10 @@ metadata:
   namespace: viewmaster
   labels:
     app: viewmaster
-    # Longhorn copies these to the volume: backup job c-dif7jg (1st of the month 22:00 UTC), which must exist first.
+    # Longhorn copies these to the volume: backup jobs c-2hmz3f (Sundays 23:00 UTC) and c-dif7jg (1st of the month
+    # 22:00 UTC), which must exist first.
     recurring-job.longhorn.io/source: enabled
+    recurring-job.longhorn.io/c-2hmz3f: enabled
     recurring-job.longhorn.io/c-dif7jg: enabled
 spec:
   accessModes:

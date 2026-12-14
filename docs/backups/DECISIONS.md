@@ -20,6 +20,11 @@
 - **Why:** It is in a file, so it can be repeated, and the live claims are left alone.
 - **Approval:** User, 2026-12-14.
 
+## D-004 The database is backed up weekly and monthly
+- **Decision:** `viewmaster-postgres-pvc` has the weekly job `c-2hmz3f` as well as the monthly `c-dif7jg`. This adds to D-001.
+- **Why:** The catalog changes rarely, but a month is a long time to lose. Weekly alone would keep only about five weeks.
+- **Approval:** User, 2026-12-14.
+
 ## Longhorn backup jobs on the cluster (read 2026-12-14)
 The jobs are not part of this project. A new cluster needs them before the labels do anything.
 

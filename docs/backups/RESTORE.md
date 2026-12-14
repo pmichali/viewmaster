@@ -4,7 +4,7 @@
 
 | Data | Claim (namespace `viewmaster`) | Longhorn job | When (UTC) | Kept |
 |---|---|---|---|---|
-| Database (the catalog) | `viewmaster-postgres-pvc` | `c-dif7jg` | 1st of the month, 22:00 | 3 |
+| Database (the catalog) | `viewmaster-postgres-pvc` | `c-2hmz3f` and `c-dif7jg` | Sundays, 23:00, and 1st of the month, 22:00 | 5 weekly, 3 monthly |
 | Cover images (`/vol/web/media`) | `viewmaster-app-pvc` | `c-2hmz3f` | Sundays, 23:00 | 5 |
 
 Backups go to the Longhorn backup target, `nfs://10.11.12.160:/longhorn/backup/`. If that server is lost, so are they.
@@ -47,7 +47,7 @@ Both restores below use this. Set the three values for the claim you are restori
 
 ```bash
 CLAIM=viewmaster-postgres-pvc   # or viewmaster-app-pvc
-JOB=c-dif7jg                    # or c-2hmz3f for viewmaster-app-pvc
+MONTHLY='recurring-job.longhorn.io/c-dif7jg: enabled'   # database only; MONTHLY='' for viewmaster-app-pvc
 URL='<backup URL from above>'
 
 kubectl create -f - <<EOF
@@ -71,7 +71,8 @@ metadata:
   labels:
     app: viewmaster
     recurring-job.longhorn.io/source: enabled
-    recurring-job.longhorn.io/$JOB: enabled
+    recurring-job.longhorn.io/c-2hmz3f: enabled
+    $MONTHLY
 spec:
   storageClassName: restored-$CLAIM
   accessModes: [ReadWriteOnce]
@@ -151,7 +152,7 @@ kubectl get volumes.longhorn.io -n longhorn-system --show-labels
 
 - The pods are `Running` and the claims `Bound`.
 - The movie count is about what you expect (700 on 2026-12-14).
-- The new volume has its job's label. If not, it will not be backed up.
+- The new volume has its jobs' labels. If not, it will not be backed up.
 - In a browser, the movies are listed and their covers show. `kubectl get svc viewmaster-service -n viewmaster` gives the
   address.
 - After the job's next run, the volume has a new backup.
