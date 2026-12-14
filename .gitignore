@@ -5,3 +5,9 @@ poetry.lock
 __pycache__
 *.log*
 /.metadata/
+/public/
+/temp/
+.gitleaksignore
+.project
+.pydevproject
+.DS_Store

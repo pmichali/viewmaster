@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: viewmaster-restore
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: viewmaster-restore-db
+provisioner: driver.longhorn.io
+reclaimPolicy: Delete
+parameters:
+  numberOfReplicas: "1"
+  fsType: ext4
+  fromBackup: "nfs://10.11.12.160:/longhorn/backup/?backup=backup-e5d4a235fa9344d3&volume=pvc-3798d16f-930c-407d-8a58-7fcee8fc751d"
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: viewmaster-restore-app
+provisioner: driver.longhorn.io
+reclaimPolicy: Delete
+parameters:
+  numberOfReplicas: "1"
+  fsType: ext4
+  fromBackup: "nfs://10.11.12.160:/longhorn/backup/?backup=backup-61e619d470ec42b5&volume=pvc-a0e5cf0e-660b-43b2-bc28-419da8a8411f"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: restore-db
+  namespace: viewmaster-restore
+spec:
+  storageClassName: viewmaster-restore-db
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: restore-app
+  namespace: viewmaster-restore
+spec:
+  storageClassName: viewmaster-restore-app
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: restore-db
+  namespace: viewmaster-restore
+spec:
+  containers:
+    - name: postgres
+      image: postgres:16.3-alpine
+      env:
+        - name: PGDATA
+          value: /var/lib/postgresql/data/db-files/
+      volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: restore-db
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: restore-app
+  namespace: viewmaster-restore
+spec:
+  containers:
+    - name: files
+      image: postgres:16.3-alpine
+      command: [sleep, "86400"]
+      volumeMounts:
+        - name: web
+          mountPath: /vol/web
+          readOnly: true
+  volumes:
+    - name: web
+      persistentVolumeClaim:
+        claimName: restore-app

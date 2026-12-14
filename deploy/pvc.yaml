@@ -5,6 +5,9 @@ metadata:
   namespace: viewmaster
   labels:
     app: viewmaster
+    # Longhorn copies these to the volume: backup job c-2hmz3f (Sundays 23:00 UTC), which must exist first.
+    recurring-job.longhorn.io/source: enabled
+    recurring-job.longhorn.io/c-2hmz3f: enabled
 spec:
   accessModes:
     - ReadWriteOnce
