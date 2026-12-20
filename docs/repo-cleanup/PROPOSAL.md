@@ -302,6 +302,52 @@ as v0.4.3. `make diff` and `make deploy` cover only `deployment.yaml`, so the co
 `postgres.yaml` are each compared, shown to you and applied separately. `postgres.yaml` restarts the database, after a
 backup.
 
+## 14. Group 4 performance fixes (added and approved 2026-12-20, D-024)
+An exception to D-003.
+
+### Measured 2026-12-20
+Live app, plain list (606 movies shown): 0.5 to 1.0 s, 260 KB (19 KB compressed). Database queries with 700 made-up
+movies, each with IMDB info, on SQLite:
+
+| Request | Plain list | With details shown |
+|---|---|---|
+| Opening the page | 8 queries | 5 queries, 0.10 s |
+| Mode change or search | 8 queries | **708 queries, 0.28 s** |
+
+A mode change or search makes one query per movie when details are shown, as `post` does not use `select_related`.
+
+### A. One code path for the list
+`views.py`: `get` and `post` share the filtering, ordering and totals, with `select_related`. No change in what is
+shown. The number of queries no longer grows with the number of movies.
+
+### B. "Show Details" and "Show LDs" apply at once
+Now they do nothing until the mode changes or a search is made. `movie_list.html`: they submit the form when changed,
+as the mode does.
+
+### C. A search stays when the view changes
+Now the search box comes back empty, so changing the mode or a checkbox drops the search.
+- **1 (recommended):** the box keeps the words and what was searched (title, plot, ...). They apply until you empty the
+  box and press Enter. Opening the list again, as after an edit, shows everything.
+- **2:** also remember them in the session, so they are still there after an edit. This needs a "Clear" button.
+
+An empty search then filters nothing. Now an empty phrase, searching actors, hides movies without IMDB info.
+
+### D. The app can serve more than one request at a time
+`runserver.bash` starts gunicorn with one worker, so a slow OMDb search (up to 30 s) holds up every other page. Add
+`--threads 4`: threads rather than more processes, so that the log file still has one writer.
+
+### Not included
+**Paging.** The page is small compressed, covers already load only when scrolled to, and pages would break the letter
+index and the browser's "Find". Look again if it is still slow after A.
+
+### Tests
+The existing list tests stay as they are. New: the number of queries does not grow with the movies (plain and details,
+opening and changing); the search is kept; an empty search shows all; the checkboxes submit; gunicorn has threads.
+
+### Checks and release
+`make check`, `make type-check`, `make test-postgres`, `make build-local`; try B and C with `make dev-copy`. Release as
+v0.4.4 (only `deployment.yaml` changes), approved separately.
+
 ## Future Work
 Seen while reading the code. Not part of this work; the code has not been run to confirm them.
 

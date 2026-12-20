@@ -116,3 +116,56 @@ scripts/monitor-log          # follow the log
 scripts/exec-into-pod        # a shell
 scripts/delete-pod           # delete the pod, so that a new one is made
 ```
+
+## Measuring performance
+
+**Page time and size**, run a few times, as the time varies:
+
+```bash
+URL=http://<the address of viewmaster-service>/   # kubectl get svc -n viewmaster
+curl -s -o /dev/null -w 'time %{time_total}s, %{size_download} bytes\n' "$URL"
+curl -s --compressed -o /dev/null -w '%{size_download} bytes compressed\n' "$URL"
+```
+
+**Database queries.** Put this in a temporary file, `tests/test_measure.py`, run
+`uv run pytest tests/test_measure.py -s`, and delete the file afterwards:
+
+```python
+import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
+from tests.helpers import make_imdb, make_movie
+
+
+@pytest.mark.django_db
+def test_measure(client):
+    for i in range(700):
+        info = make_imdb(identifier=f"tt{i:07d}")
+        make_movie(f"Movie {i:04d}", imdb_info=info)
+    with CaptureQueriesContext(connection) as queries:
+        client.post("/", {"mode": "alpha", "show_details": "on"})
+    print(len(queries), "queries")
+```
+
+**Memory.** The cluster has no metrics API, so `kubectl top` does not work. Each container keeps its own counters:
+
+```bash
+kubectl exec -n viewmaster deployment/viewmaster -c app -- \
+  sh -c 'cd /sys/fs/cgroup; cat memory.current memory.peak; grep -E "^(anon|file|shmem) " memory.stat'
+```
+
+For nginx use `-c nginx`, and for the database `deployment/postgres -c postgres`. Values are in bytes: `current` is in
+use now, `peak` is the most since the container started, `anon` is the program's own memory, and `file` is mostly cache
+that can be reclaimed.
+
+**CPU.** While using the app:
+
+```bash
+kubectl exec -n viewmaster deployment/viewmaster -c app -- \
+  sh -c 'grep usage_usec /sys/fs/cgroup/cpu.stat; sleep 30; grep usage_usec /sys/fs/cgroup/cpu.stat'
+```
+
+The difference between the two numbers, divided by 30,000, is the average use in millicores.
+
+The requests and limits are in `deploy/deployment.yaml` and `deploy/postgres.yaml`.

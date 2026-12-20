@@ -104,3 +104,8 @@ Decisions are recorded here once you approve them.
 - **Decision:** `PROPOSAL.md`, section 13, A to F, the test change, and reading the containers' memory use. An exception
   to D-003.
 - **Approval:** User, 2026-12-20.
+
+## D-024 The group 4 performance fixes are made
+- **Decision:** `PROPOSAL.md`, section 14, A to D, with option 1 for C (the search stays in the box). No paging. An
+  exception to D-003.
+- **Approval:** User, 2026-12-20.

@@ -58,6 +58,35 @@ class MovieListView(ListView):
         show_details = request.POST.get("show_details", "")
         request.session["show_details"] = show_details
 
+        return self.show_list(
+            request,
+            mode,
+            show_ld,
+            show_details,
+            phrase=request.POST.get("phrase", ""),
+            search_by=request.POST.get("search_by", "title"),
+        )
+
+    def get(self, request, *args, **kwargs):
+        """Initial view is alphabetical."""
+        logger.debug(
+            "List GET: REQUEST %s, ARGS %s KWARGS %s, SESSION: %s",
+            dict(request.GET),
+            args,
+            kwargs,
+            dict(request.session),
+        )
+
+        mode = request.session.setdefault("mode", "alpha")
+        show_ld = request.session.setdefault("show_ld", "")
+        show_details = request.session.setdefault("show_details", "")
+
+        return self.show_list(request, mode, show_ld, show_details)
+
+    def show_list(
+        self, request, mode, show_ld, show_details, phrase="", search_by="title"
+    ):
+        """Render the movies, filtered and ordered, with the totals."""
         total_movies = Movie.objects.count()
         total_paid = Movie.objects.filter(paid=True).count()
         stats = (
@@ -66,17 +95,14 @@ class MovieListView(ListView):
             .annotate(count=Count("format"), average=Avg("cost"))
             .order_by("format")
         )
-        movies = Movie.objects
-        if request.POST.get("phrase") or (
-            request.POST.get("search.x") and request.POST.get("search.y")
-        ):
-            phrase = request.POST.get("phrase")
-            how = request.POST.get("search_by", "title")
-            if how == "actors":
+
+        movies = Movie.objects.select_related("imdb_info")
+        if phrase:
+            if search_by == "actors":
                 movies = movies.filter(imdb_info__actors__icontains=phrase)
-            elif how == "directors":
+            elif search_by == "directors":
                 movies = movies.filter(imdb_info__directors__icontains=phrase)
-            elif how == "plot":
+            elif search_by == "plot":
                 movies = movies.filter(imdb_info__plot__icontains=phrase)
             else:  # Default is title
                 movies = movies.filter(title__icontains=phrase)
@@ -98,80 +124,22 @@ class MovieListView(ListView):
             )
         else:  # disk format
             movies = movies.order_by(Lower("format"), Lower("title"))
-        logger.debug("POST Have %d movies with mode %s", total_movies, mode)
-        initial_values = {
-            "mode": mode,
-            "show_ld": show_ld,
-            "show_details": show_details,
-        }
-        form = self.form_class(initial=initial_values)
+
+        logger.debug("Have %d movies with mode %s", total_movies, mode)
+        form = self.form_class(
+            initial={
+                "mode": mode,
+                "show_ld": show_ld,
+                "show_details": show_details,
+                "search_by": search_by,
+            }
+        )
         return render(
             request,
             self.template_name,
             {
                 "form": form,
-                "total": total_movies,
-                "total_paid": total_paid,
-                "stats": stats,
-                "movies": movies,
-            },
-        )
-
-    def get(self, request, *args, **kwargs):
-        """Initial view is alphabetical."""
-        logger.debug(
-            "List GET: REQUEST %s, ARGS %s KWARGS %s, SESSION: %s",
-            dict(request.GET),
-            args,
-            kwargs,
-            dict(request.session),
-        )
-
-        mode = request.session.setdefault("mode", "alpha")
-        show_ld = request.session.setdefault("show_ld", "")
-        show_details = request.session.setdefault("show_details", "")
-
-        total_movies = Movie.objects.count()
-        total_paid = Movie.objects.filter(paid=True).count()
-        stats = (
-            Movie.objects.values("format")
-            .filter(paid=True)
-            .annotate(count=Count("format"), average=Avg("cost"))
-            .order_by("format")
-        )
-
-        movies = Movie.objects.select_related("imdb_info")
-        if not show_ld:
-            movies = movies.exclude(format="LD")
-        if mode == "alpha":
-            movies = movies.order_by(Lower("title"))
-        elif mode == "cat_alpha":
-            movies = movies.order_by(Lower("category"), Lower("title"))
-        elif mode == "cat_date_alpha":
-            movies = movies.order_by(Lower("category"), "-release", Lower("title"))
-        elif mode == "date":
-            movies = movies.order_by("-release", Lower("title"))
-        elif mode == "collection":
-            movies = (
-                movies.exclude(collection__isnull=True)
-                .exclude(collection__exact="")
-                .order_by(Lower("collection"), "release")
-            )
-        else:  # disk format
-            movies = movies.order_by(Lower("format"), Lower("title"))
-        initial_values = {
-            "mode": mode,
-            "show_ld": show_ld,
-            "show_details": show_details,
-        }
-        form = self.form_class(initial=initial_values)
-
-        logger.debug("GET Have %d movies with mode %s", total_movies, mode)
-        return render(
-            request,
-            self.template_name,
-            {
-                "form": form,
+                "phrase": phrase,
                 "total": total_movies,
                 "total_paid": total_paid,
                 "stats": stats,

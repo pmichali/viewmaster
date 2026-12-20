@@ -8,7 +8,9 @@
   `https`
 - **Released:** v0.4.2 (groups 1 and 2), deployed 2026-12-20; tagged `V0.4.2`
 - **Group 3 deployment fixes (D-023):** committed 2026-12-20; released as v0.4.3 on 2026-12-20, tagged `V0.4.3`
-- **Next:** group 4 (performance); later, remove the old `db-files` (its own approval)
+- **Group 4 performance fixes (D-024):** committed 2026-12-20. The user tried them; then
+  asked for an "X" that clears the search box, and for the measuring notes in `DEVELOPMENT.md`. The user checked the "X"
+- **Next:** release v0.4.4 (`PROPOSAL.md`, section 14); later, remove the old `db-files` (its own approval)
 - **Commit status:** steps 1 to 7 are on `master` and pushed to GitHub (`209e9d5`); step 8 is committed on
   `repo-cleanup`, not pushed
 
@@ -133,6 +135,8 @@
 | 2026-12-20 | v0.4.3 applied, with backups `viewmaster-20261220-104952.sql` and `-105114.sql` | Pods ready, no restarts; list, login, static files and a cover 200; postgres logs `role "root" does not exist` for each readiness check |
 | 2026-12-20 | Database check fix: `make check`, `make test`, dry run | Pass; 286 passed, 1 skipped; not tried against a database |
 | 2026-12-20 | Database check fix applied, with backup `viewmaster-20261220-105743.sql` | Pod ready; no errors in the postgres log; list and login 200 |
+| 2026-12-20 | Group 4: `make check`, `make type-check`, `make test-postgres`, `make build-local` | Pass; 296 passed |
+| 2026-12-20 | Group 4: queries with 700 made-up movies and details shown, mode change and search | 8 (were 708); 0.11 to 0.14 s (were 0.28) |
 
 ## Unverified
 - The new pod scripts (`exec-into-pod`, `show-pod-log`, `monitor-log`, `delete-pod`) have not been run.

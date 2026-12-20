@@ -67,7 +67,11 @@
     	{{ form.search_by }}
     </div>
     <div class="col-3 tight-left">
-      <input type="text" class="form-control" name="phrase" id="phrase" placeholder="title search" >
+      <div class="input-group">
+        <input type="text" class="form-control" name="phrase" id="phrase" placeholder="title search" value="{{ phrase }}">
+        <button type="button" class="btn btn-outline-secondary" id="clearSearch" aria-label="Clear search"
+                title="Clear search"{% if not phrase %} hidden{% endif %}>&times;</button>
+      </div>
     </div>
     <div class="col-auto mb-2">
       <input type="image" name="search" id="search" src="{% static 'viewmaster/search.png' %}" border="0" style="width: 32px;" />
@@ -185,23 +189,24 @@
 {% block javascript %}
   <script>
     document.addEventListener("DOMContentLoaded", function () {
-	    document.getElementById("id_mode").onchange = function () {
-	        document.getElementById("view_form").submit();
-	    };
+	    ["id_mode", "id_show_details", "id_show_ld"].forEach(function (id) {
+	        document.getElementById(id).onchange = function () {
+	            document.getElementById("view_form").submit();
+	        };
+	    });
 	});
+    document.getElementById("clearSearch").onclick = function () {
+        document.getElementById("phrase").value = "";
+        document.getElementById("view_form").submit();
+    };
+    document.getElementById("phrase").oninput = function () {
+        document.getElementById("clearSearch").hidden = this.value === "";
+    };
     document.getElementById("phrase").onkeyup = function (event) {
         if (event.key === "Enter") {
             document.getElementById("view_form").submit();
         }
     };
-    document.getElementById("search").onclick = function () {
-  	  phrase = document.getElementById("phrase").value
-  	  if (phrase == "") {
-  		  alert("No phrase entered for search.")
-  		  return false;
-  	  }
-  	  return true;
-    }
   </script>
 {% endblock %}
 

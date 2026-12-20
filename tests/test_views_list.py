@@ -4,6 +4,8 @@ import logging
 import re
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from tests.helpers import make_imdb, make_movie
 
@@ -343,3 +345,55 @@ def test_find_results_escape_titles(user_client, web):
         "/find_results/", {"partial_title": "Alien"}
     ).content.decode()
     assert "&lt;b&gt;Alien&lt;/b&gt;" in page
+
+
+@pytest.mark.parametrize("details", ["", "on"])
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_queries_do_not_grow_with_the_movies(client, method, details):
+    data = {"mode": "alpha", "show_details": details}
+
+    def count():
+        client.post("/", data)  # sets the session, which opening the list reads
+        with CaptureQueriesContext(connection) as queries:
+            getattr(client, method)("/", data if method == "post" else {})
+        return len(queries)
+
+    make_movie("One", imdb_info=make_imdb(identifier="tt1"))
+    with_one = count()
+    for number in (2, 3, 4):
+        make_movie(str(number), imdb_info=make_imdb(identifier=f"tt{number}"))
+    assert count() == with_one
+
+
+def test_search_stays_in_the_box(client, catalog):
+    data = {"mode": "date", "phrase": "Scott", "search_by": "directors"}
+    page = client.post("/", data).content.decode()
+    assert 'value="Scott"' in page
+    assert '<option value="directors" selected>' in page
+
+
+def test_opening_the_list_again_drops_the_search(client, catalog):
+    client.post("/", {"mode": "alpha", "phrase": "runner"})
+    response = client.get("/")
+    assert response.context["phrase"] == ""
+
+
+def test_empty_search_keeps_movies_without_imdb_info(client):
+    make_movie("Home video")
+    response = client.post("/", {"phrase": "", "search_by": "actors"})
+    assert titles(response) == ["Home video"]
+
+
+def test_list_controls_submit_at_once(client, catalog):
+    page = client.get("/").content.decode()
+    assert '["id_mode", "id_show_details", "id_show_ld"]' in page
+    assert "No phrase entered" not in page
+
+
+@pytest.mark.parametrize(("phrase", "hidden"), [("", True), ("runner", False)])
+def test_clear_button_of_the_search_box(client, catalog, phrase, hidden):
+    page = client.post("/", {"phrase": phrase}).content.decode()
+    button = re.search(r'<button[^>]*id="clearSearch"[^>]*>', page)
+    assert button is not None
+    assert 'type="button"' in button.group()  # or Enter would press it
+    assert (" hidden" in button.group()) is hidden

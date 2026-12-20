@@ -61,3 +61,9 @@ def test_database_check_names_the_user_and_database():
     """Without them, postgres logs a FATAL error for each check."""
     deploy = (PROJECT / "deploy/postgres.yaml").read_text(encoding="utf-8")
     assert '-U "$POSTGRES_USER" -d "$POSTGRES_DB"' in deploy
+
+
+def test_the_server_answers_more_than_one_request_at_a_time():
+    """A slow OMDb search would otherwise hold up every other page."""
+    script = (PROJECT / "scripts/runserver.bash").read_text(encoding="utf-8")
+    assert "--threads 4 " in script
