@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Set, or check, the version in every place that holds it.
+# Usage: scripts/set-version X.Y.Z    (the number only: no "v" or "V" prefix)
+#        The tooling adds the prefixes: "v" in the app and image tag, "V" for the Git tag (make tag).
+#        scripts/set-version --check  (all places agree; prints the version)
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+PYPROJECT=pyproject.toml
+LOCK=uv.lock
+DEPLOYMENT=deploy/deployment.yaml
+PAGE=movie_library/viewmaster/templates/viewmaster/movie_list.html
+
+# Each function prints the version found in one place, without any "v".
+pyproject_version() { sed -n '/^\[project\]/,/^version/ s/^version = "\(.*\)"$/\1/p' "$PYPROJECT"; }
+lock_version() { sed -n '/^name = "movie-library"$/{n;s/^version = "\(.*\)"$/\1/p;}' "$LOCK"; }
+image_version() { sed -n 's/^.*image: pmichali\/viewmaster-app:v\(.*\)$/\1/p' "$DEPLOYMENT"; }
+page_version() { sed -n 's/^.*<span id="vers">v\([^<]*\)<\/span>.*$/\1/p' "$PAGE"; }
+
+check() {
+    local expected ok=1 name found
+    expected=$(pyproject_version)
+    [[ -n "$expected" ]] || { echo "No version found in $PYPROJECT." >&2; exit 1; }
+    for name in lock image page; do
+        found=$("${name}_version")
+        if [[ "$found" != "$expected" ]]; then
+            echo "Version mismatch: $PYPROJECT has '$expected', but $name has '$found'." >&2
+            ok=0
+        fi
+    done
+    [[ $ok -eq 1 ]] || exit 1
+    echo "$expected"
+}
+
+# Replace a file's content with sed's output, so that this works with both GNU and BSD sed.
+rewrite() {
+    local file=$1 tmp
+    shift
+    tmp=$(mktemp)
+    sed "$@" "$file" >"$tmp"
+    cat "$tmp" >"$file"
+    rm -f "$tmp"
+}
+
+if [[ ${1:-} == "--check" ]]; then
+    check
+    exit 0
+fi
+
+version=${1:-}
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Usage: make set-version VERSION=X.Y.Z (the number only, without a \"v\" prefix)" >&2
+    exit 1
+fi
+
+rewrite "$PYPROJECT" '/^\[project\]/,/^version/ s/^version = ".*"$/version = "'"$version"'"/'
+rewrite "$LOCK" '/^name = "movie-library"$/{n;s/^version = ".*"$/version = "'"$version"'"/;}'
+rewrite "$DEPLOYMENT" 's/^\(.*image: pmichali\/viewmaster-app:\).*$/\1v'"$version"'/'
+rewrite "$PAGE" 's/\(<span id="vers">\)v[^<]*\(<\/span>\)/\1v'"$version"'\2/'
+
+check >/dev/null
+echo "Version is now $version. Run the checks, and commit."

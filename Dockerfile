@@ -1,38 +1,35 @@
-FROM python:3.13.1
-
-# Python and setup timezone
-RUN apt-get update -y && apt-get install -y software-properties-common python3-pip postgresql-client
+FROM python:3.13-slim-trixie
 
 # Fault handler dumps traceback on seg faults
 # Unbuffered sends stdout/stderr to log vs buffering
-ENV CODEBASE=/code \
-  PYTHONENV=/code \
-  PYTHONPATH=/code \
-  EDITOR=vim \
-  PYTHONFAULTHANDLER=1 \
-  PYTHONUNBUFFERED=1 \
-  PYTHONHASHSEED=random \
-  PIP_NO_CACHE_DIR=off \
-  PIP_DISABLE_PIP_VERSION_CHECK=on \
-  PIP_DEFAULT_TIMEOUT=100 \
-  POETRY_VERSION=2.0.0
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONFAULTHANDLER=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    PYTHONPATH=/code \
+    PATH="/code/.venv/bin:$PATH"
 
-# System dependencies
-RUN pip3 install "poetry==$POETRY_VERSION"
+# The system library that psycopg 3 needs; Django uses that driver when it is installed
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq5 \
+    && rm -rf /var/lib/apt/lists/*
 
-# Copy over all needed files
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /bin/uv
+
 WORKDIR /code
 
-COPY README.txt poetry.lock pyproject.toml runserver.bash LICENSE /code/
-COPY movie_library/ /code/movie_library/
+# Dependencies first, so that this layer is reused when only the source changes.
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-default-groups
 
+COPY README.txt LICENSE runserver.bash ./
+COPY movie_library/ ./movie_library/
 RUN chmod +x /code/runserver.bash
 
-# setup tools for environment, using pyproject.toml file
-RUN poetry config virtualenvs.create false && \
-    poetry install --no-root
+# Gunicorn; nginx, in the same pod, serves port 80
+EXPOSE 8080
 
-EXPOSE 80
-
-# CMD sleep infinity
 CMD ["/code/runserver.bash"]

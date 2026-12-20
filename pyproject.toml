@@ -1,32 +1,34 @@
 [project]
 name = "movie_library"
-version = "0.3.4"
+version = "0.3.5"
 description = "My movies"
-authors = [
-    {name = "Paul Michali", email = "pc@access2.one"}
-]
+authors = [{ name = "Paul Michali", email = "pc@access2.one" }]
 readme = "README.txt"
-package-mode = false
+license = { file = "LICENSE" }
 requires-python = ">=3.13,<4.0"
 dependencies = [
-    "django (==6.0)",
-    "django-auditlog (==2.3.0)",
-    "psycopg (==3.2.1)",
-    "gunicorn (==22.0.0)",
-    "whitenoise (==6.7.0)",
-    "poetry (>=2.0.0,<3.0.0)",
-    "psycopg2-binary (>=2.9.10,<3.0.0)",
-    "simplejson (>=3.20.1,<4.0.0)",
-    "requests (>=2.32.3,<3.0.0)",
-    "pylint (>=3.3.4,<4.0.0)",
-    "black (>=25.1.0,<26.0.0)",
-    "pillow (>=11.2.1,<12.0.0)",
-    "django-debug-toolbar (>=5.2.0,<6.0.0)",
-    "pre-commit (>=4.2.0,<5.0.0)"
+    "django==6.0.11",
+    "django-auditlog==2.3.0",
+    "django-debug-toolbar>=5.2.0,<6",
+    "gunicorn==22.0.0",
+    "pillow>=11.3.0,<12",
+    "psycopg==3.2.1",
+    "psycopg2-binary>=2.9.11",
+    "requests>=2.32.5",
+    "simplejson>=3.20.2",
+    "whitenoise==6.7.0",
 ]
 
-license = {file = "LICENSE"}
+[dependency-groups]
+dev = [
+    "black>=25.12.0,<26",
+    "pre-commit>=4.5.1",
+    "pylint>=3.3.9,<4",
+]
 
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+[tool.uv]
+# An application, run from movie_library/: there is no package to build
+package = false
+default-groups = "all"
+# Do not use releases less than 3 days old
+exclude-newer = "P3D"

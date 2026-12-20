@@ -1,0 +1,182 @@
+# Repository Cleanup - Proposal
+
+Status: questions answered 2026-12-19 (see `DECISIONS.md`). See `PROGRESS.md` for what is done.
+
+## Goal
+Bring Viewmaster in line with `squatter` and `timelord`: uv, current packages, Ruff, one place to set the version, scripts in
+`scripts/`, secrets and backups in folders named by environment variables, unit tests, and current documents.
+
+No application code changes beyond what this work needs.
+
+## What is there now
+- Poetry. `poetry.lock` is listed in `.gitignore`, so the image is built from a lock that is not committed.
+- `django (==6.0)` is pinned exactly, so it has none of the 6.0.1 to 6.0.11 fix releases, which include security fixes.
+- No tests. No Ruff (pylint and black in `movie_library/Makefile`).
+- Scripts are in the top folder. `movie_library/Makefile` has `make clean`, which runs `git clean -Xdf`.
+- Local development connects to the **live** database through a temporary LoadBalancer.
+- The version is typed by hand in `pyproject.toml`, `deploy/deployment.yaml` and `movie_list.html`.
+
+## 1. uv
+- `uv.lock` committed; `poetry.lock`, the `poetry` dependency and `poetry-core` removed.
+- `[tool.uv] exclude-newer = "P3D"`, as in the other projects. No build backend (`package = false`): there is no package to
+  build, and no command to install.
+- Dependency groups: run-time packages in `dependencies`, tools in `dev`, so that tools are not in the image.
+- Dockerfile: `python:3.13-slim-trixie` with `uv sync --frozen`, as `timelord`. Add a `.dockerignore` that allows only what
+  the image needs.
+- One `Makefile` at the top (`make help`, `sync`, `check`, `fix`, `format`, `type-check`, `test`, `coverage`, ...), replacing
+  the two there now. `make clean` no longer runs `git clean`.
+- In this step only Django moves (6.0 to 6.0.11), so that the security fixes can be released early.
+
+## 2. Packages
+Latest versions on PyPI, 2026-12-19. "Now" is what `pyproject.toml` asks for.
+
+| Package | Now | Target | Note |
+|---|---|---|---|
+| `django` | 6.0 | 6.0.11 in step 1, then 6.1.4 | |
+| `django-auditlog` | 2.3.0 | 3.4.3 | Major version; **adds database migrations** |
+| `gunicorn` | 22.0.0 | 27.0.1 | Major versions |
+| `pillow` | <12 | 13.0 | Major versions |
+| `django-debug-toolbar` | <6 | 9.0 | Major versions; may need settings changes |
+| `whitenoise` | 6.7.0 | 6.12 | |
+| `psycopg2-binary` | 2.9.10+ | 2.9.13 | As `squatter` and `timelord` (D-005) |
+| `requests` | 2.32.3+ | 2.34.2 | |
+| `pytest`, `pytest-django`, `pytest-cov` (dev) | none | 9.2, 4.14, 7.1 | |
+| `ruff`, `ty`, `pre-commit` (dev) | -, -, 4.2 | 0.17.7, 1.4 or later, 4.7 | As the other projects |
+
+Remove: `poetry`, `pylint`, `black`, `simplejson` (its only import is commented out) and `psycopg`.
+
+- Release notes for the major versions have not been read yet. That is the first task of step 4.
+- `ty` is added, as in the other projects (step 5). Real errors are fixed. False reports, which are likely as `ty` knows little
+  about Django, are silenced as narrowly as possible, each with its reason.
+- `runserver.bash` runs `migrate` when the pod starts, so the `auditlog` migrations change the live database on deploy. Before
+  that release: take a backup, and try the migrations on a copy of it (`make dev-copy`).
+
+## 3. Ruff
+The same settings as the other projects: `py313`, line length 88, double quotes, rules
+`F, E, I, W, B, UP, SIM, C4, RUF, PT`, with migrations excluded.
+
+Trial with those rules (2026-12-19, Ruff 0.17.7, `--no-fix`): 68 findings, 21 fixable automatically.
+
+| Findings | Count | Plan |
+|---|---|---|
+| `W191` tabs | 30 | Removed by `ruff format` |
+| `I001` import order, `F401` unused import | 15 | Automatic fix |
+| `E501` line too long | 8 | Wrap by hand |
+| `RUF012` mutable class default | 6 | Fix, as the other projects run this rule (`ClassVar` or a tuple) |
+| `SIM`, `W29x`, `UP015`, `RUF005`, `RUF010` | 9 | Fix |
+
+pylint and black are replaced, and their `# pylint:` comments removed. A Ruff pre-commit hook is added beside gitleaks
+(updated to v8.30.1), with a test that the hook and the lock use the same Ruff version.
+
+## 4. Setting the version
+`make set-version VERSION=X.Y.Z` (`scripts/set-version`, as `timelord`) sets `pyproject.toml`, `uv.lock`, the image tag in
+`deploy/deployment.yaml` and the version shown in `movie_list.html`. `scripts/set-version --check` verifies they agree.
+The app and image show `vX.Y.Z`; from now on
+`make tag MSG="..."` creates the annotated Git tag `VX.Y.Z`, as in the other projects. Existing tags are not renamed. Also `make build-local`,
+`build`, `diff` and `deploy`; `build` and `deploy` check the version first, and `deploy` backs up the database first.
+
+## 5. Scripts
+| Now | Becomes |
+|---|---|
+| `delete-pod`, `exec-into-pod`, `exec-into-db-pod`, `show-pod-log`, `monitor-log` | `scripts/`, sharing `scripts/kube.sh` (context and names); `exec-into-pod db` replaces `exec-into-db-pod` |
+| `move-backup` and the manual `pg_dump` steps | `scripts/db-backup` (`make db-backup`), section 7 |
+| `runserver.bash` | `scripts/runserver.bash` (Dockerfile changes) |
+| `scripts/create-secrets` | Stays |
+| `make-dev-setup-script.py` | Removed; `dev.env` is no longer generated |
+
+## 6. Secrets and backup folders
+No default location. You set these in `~/.profile`; a command that needs one stops and says so.
+
+| Variable | Folder for | Your value |
+|---|---|---|
+| `VIEWMASTER_SECRETS_DIR` | `prod.env` and `dev.env` | `~/workspace/secrets/viewmaster` |
+| `VIEWMASTER_BACKUP_DIR` | Database dumps | `~/workspace/backups/viewmaster` |
+
+Tests must not see the variables from your profile.
+
+## 7. Local database
+As in `squatter` and `timelord`: nothing local touches the live database. Needs Docker.
+
+- `make db-backup`, as `squatter`: one command writes a plain SQL dump of the cluster's database to
+  `VIEWMASTER_BACKUP_DIR/viewmaster-<date>-<time>.sql` (folder mode 700, files 600), checks it, and deletes dumps of that name
+  older than 35 days. The older `viewmasterdb-*.tar` files are never deleted by it.
+- `make dev`: run the app on a temporary, empty PostgreSQL container (same major version as the cluster, 16.3).
+- `make dev-copy [BACKUP=file]`: the same, loaded from a backup, by default the newest. Cover images are not in a database
+  dump; they are shown only if copied to `public/media` (the script will say how).
+- `make db-restore BACKUP=file`: replace the cluster's database with a backup.
+
+The existing dumps are already in the backup folder. `temp/` in the repository holds an unpacked dump; you delete or move it. `docs/backups/RESTORE.md` is updated to match.
+
+## Files removed (step 2)
+`load.py`, `viewmaster.yaml`, `DBase/importVM.sql`, `#delete-pod#`, `.gitleaksignore~` and
+`movie_library/viewmaster/imdb_import.py` (with its part of `README.txt`).
+
+## 8. Unit tests
+There are none, so they are written against the current behavior **before** the packages change.
+
+- `pytest` with `pytest-django`, in `tests/` at the top.
+- A test settings module imports the app's settings and uses SQLite, temporary media and log folders. No app code changes.
+- `make test-postgres` runs the same tests on a temporary PostgreSQL container, because ordering and `icontains` can differ.
+- OMDb is never called: `requests` is replaced in the tests.
+- Cover: models, extractors, forms, views (every mode, search, login, add, edit, delete, clear), template tags, API errors,
+  and the scripts that can be tested without a cluster. Aim: over 95%, not counting migrations.
+- Where the code is wrong today, the test records it as an expected failure (`xfail`) and it goes to Future Work. The code is
+  not changed.
+
+## 9. Documents
+| Document | Change |
+|---|---|
+| `OVERVIEW.md` (new) | What the app does, its parts, how to run it |
+| `DEVELOPMENT.md` (new) | Setup, the variables, make targets, tests, Ruff, releasing, backups, secrets |
+| `README.md` (new), `README.txt` (removed) | A short page pointing to the two above |
+| `CLAUDE.md` | uv, make targets, tests, variable names |
+| `docs/SECRETS.md`, `docs/backups/RESTORE.md` | New script names and variables |
+
+Each step updates what it changes; the last step writes the two new documents in full. Earlier entries in `docs/backups/`
+decisions and progress are history and are not changed.
+
+## Order of work and suggested models
+Each step is its own commit, ends with its checks, and stops for your approval. Releases (tag, build, deploy) are each
+approved separately.
+
+| Step | Work | Items | Model | Release |
+|---|---|---|---|---|
+| 1 | uv, one `Makefile`, Dockerfile, `set-version`, Django 6.0.11 | 1, 4 | Sonnet 5.5 | v0.3.5 (security) |
+| 2 | Scripts, environment variables, backup and local database | 5, 6, 7 | Sonnet 5.5; Opus 5.5 to review `db-restore` | None |
+| 3 | Unit tests | 8 | Opus 5.5 | None |
+| 4 | Package updates and removals | 2 | Opus 5.5 | v0.4.0 |
+| 5 | Ruff (and `ty`) | 3 | Sonnet 5.5 | With the next release |
+| 6 | Documents | 9 | Sonnet 5.5 | None |
+
+Step 1 comes first so that the security fix is not held up. It is released without tests, as a patch release of Django; check
+the app by hand, and take a backup first using the steps in `README.txt`.
+
+The work is on the `repo-cleanup` branch, made from `master`. Step 4 of the
+backups work (check the Longhorn backups after Sunday 2026-12-20 23:00 UTC) is separate and still open.
+
+## Future Work
+Seen while reading the code. Not part of this work; the code has not been run to confirm them.
+
+**Your planned review: performance and operation**
+- `MovieListView.get` and `post` repeat the same grouping and filtering code, and only `get` uses `select_related`, so a
+  search or a mode change probably makes one query per movie.
+- Changing the mode or filters behaves differently from a search.
+- The list has no paging; all movies and covers are on one page.
+
+**Likely bugs**
+- The LOGOUT link is a GET request, which Django 5.0 and later refuses.
+- Find results fail if the title is empty (`matches` is not set).
+- `MovieImdbCreateEditForm.clean_release` is for a field the form does not have, so it never runs.
+- `STATICFILES_STORAGE` was removed in Django 5.1, so the WhiteNoise storage setting is ignored (`STORAGES` replaces it).
+
+**Security**
+- The movie list needs no login, and it can be reached from the internet through the ingress.
+- `find_results.html` shows OMDb titles with `|safe`.
+- OMDb is called over `http`, with the API key in the URL, and the key can appear in error messages and logs.
+- `ALLOWED_HOSTS` is `*`, and `SECRET_KEY` has a default value.
+- The debug toolbar is installed in the image.
+
+**Deployment**
+- `nginx:latest` is not a fixed version; PostgreSQL 16.3 is behind the latest 16.x.
+- The pods have no health checks or resource limits.
+- The deploy files could become kustomize overlays, with a maintenance page, as in the other projects.

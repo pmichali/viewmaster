@@ -1,0 +1,55 @@
+# Repository Cleanup - Decisions
+
+Decisions are recorded here once you approve them.
+
+## D-001 This work is tracked in docs/repo-cleanup
+- **Decision:** `PROPOSAL.md`, `DECISIONS.md` and `PROGRESS.md` in `docs/repo-cleanup/`.
+- **Approval:** User, 2026-12-19.
+
+## D-002 Secrets and backup folders are named by environment variables
+- **Decision:** Instead of fixed paths, the project uses variables that the user sets in their shell profile. Local database
+  backups are in `~/workspace/backups/viewmaster/`.
+- **Why:** As in `squatter` and `timelord`.
+- **Approval:** User, 2026-12-19. The variable names are proposed in `PROPOSAL.md`, section 6.
+
+## D-003 Code changes are limited to what this work needs
+- **Decision:** No other changes to the code. A review of performance and operation is a later task.
+- **Approval:** User, 2026-12-19.
+
+## D-004 Database backups are made like the other projects'
+- **Decision:** A `make db-backup` mechanism replaces `move-backup` and the manual steps, and saves to the backup folder outside the
+  repository.
+- **Approval:** User, 2026-12-19.
+
+## D-005 The database driver is psycopg2-binary only
+- **Decision:** `psycopg` is removed.
+- **Approval:** User, 2026-12-19.
+
+## D-006 Ty is added, and Ruff runs the other projects' checks
+- **Decision:** Actual `ty` errors are corrected. Ruff uses the same rules as the other repositories.
+- **Approval:** User, 2026-12-19.
+
+## D-007 Versions
+- **Decision:** The app uses `vX.Y.Z`; Git tags use `VX.Y.Z` from now on. Existing tags stay.
+- **Approval:** User, 2026-12-19.
+
+## D-008 README.md replaces README.txt
+- **Decision:** A short page pointing to `OVERVIEW.md` and `DEVELOPMENT.md`.
+- **Approval:** User, 2026-12-19.
+
+## D-009 Unused files are removed
+- **Decision:** `load.py`, `viewmaster.yaml`, `DBase/importVM.sql`, `#delete-pod#`, `.gitleaksignore~`. The user deletes `temp/`.
+- **Approval:** User, 2026-12-19.
+
+## D-010 The work is on the repo-cleanup branch
+- **Decision:** Made from `master`, after the user merged `backups` into it.
+- **Approval:** User, 2026-12-19.
+
+## D-011 imdb_import.py is removed
+- **Decision:** It was used once, to add cover and movie information to the existing movies.
+- **Approval:** User, 2026-12-19.
+
+## D-012 Local development uses a temporary local database
+- **Decision:** `make dev` (empty) and `make dev-copy` (from a backup), instead of connecting to the live database.
+- **Why:** As in the other projects.
+- **Approval:** User, 2026-12-19.

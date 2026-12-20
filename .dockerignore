@@ -1,0 +1,17 @@
+# Exclude everything, then allow only what the image needs.
+*
+!pyproject.toml
+!uv.lock
+!README.txt
+!LICENSE
+!runserver.bash
+!movie_library/
+# Never in the image, even inside the folders allowed above.
+**/__pycache__
+**/*.pyc
+**/*.log*
+**/*.env
+**/dev-setup.bash
+**/*~
+**/#*#
+**/.DS_Store

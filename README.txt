@@ -107,20 +107,18 @@ exit
 ./move-backup
 
 
-BUILDING/DEPPLOYNG FOR KUBERNETES
+BUILDING/DEPLOYING FOR KUBERNETES
 =================================
 
-From top directory, with docker desktop running…
+Packages are managed with uv ("make sync" installs them). "make help" lists the commands.
 
-docker buildx build . -t pmichali/viewmaster-app:v0.3.3
-docker push pmichali/viewmaster-app:v0.3.3
-cd deploy/
+From the top directory, with Docker Desktop running:
 
-Deploy app:
-kubectl apply -f deployment.yaml
-
-cd ..
-./delete-pod
-
+make set-version VERSION=X.Y.Z    (then commit)
+make build                        (builds the image and pushes it)
+make diff                         (shows what deploying would change)
+                                  (back up the database: see BACKING UP DATABASE)
+make deploy
+make tag MSG="..."                (creates the Git tag VX.Y.Z)
 
 

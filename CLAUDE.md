@@ -5,7 +5,7 @@
 A Django app that keeps a catalog of the movies I own. It runs only on the local Kubernetes cluster (namespace `viewmaster`).
 
 - Code: `movie_library/`. Kubernetes files: `deploy/`. Notes: `README.txt`.
-- Dependencies: Poetry (`pyproject.toml`). Do not use `pip`.
+- Dependencies: uv (`pyproject.toml`, `uv.lock`). Do not use `pip`.
 - PostgreSQL holds the catalog; cover images are files on `viewmaster-app-pvc` (`/vol/web/media`).
 
 ## Secrets
@@ -21,7 +21,8 @@ Also never display a Kubernetes Secret or the environment of a pod. If a task ne
 ## Kubernetes
 
 - The image tag is in `deploy/deployment.yaml`. See `README.txt` for building and deploying.
-- `make clean` in `movie_library/` runs `git clean`: do not run it.
+- `movie_library/Makefile` is replaced by the top `Makefile` and is to be deleted. Its `clean` runs `git clean`: do not run it.
+- The version is set with `make set-version VERSION=X.Y.Z`.
 - Ask before any command that changes the cluster, the image registry, a database or a volume. `kubectl get`, `describe` and
   `diff` are fine.
 - Run `kubectl diff -f <file>` before `kubectl apply`, and show me what would change.
@@ -35,7 +36,7 @@ Also never display a Kubernetes Secret or the environment of a pod. If a task ne
 ## Working With This Project
 
 - Inspect the existing files first. Explain the approach before substantial changes, and keep them small.
-- In `movie_library/`, `make lint` and `make check` check; `make fix` reformats files. I found no tests.
+- `make check` runs pylint and black; `make format` reformats files. There are no tests yet.
 - Report which files changed, which checks ran, and what remains to be verified.
 
 ## Current Work
