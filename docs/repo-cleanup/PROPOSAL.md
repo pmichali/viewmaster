@@ -178,7 +178,7 @@ still has the old `pyproject.toml`; `repo-cleanup` has newer packages and `uv.lo
 3. Update or dismiss the rest, each with its reason.
 
 ## 11. PostgreSQL upgrade (added 2026-12-19, step 8)
-Part 1 done 2026-12-20: everything is on 16.16. Part 2 (18) is decided (D-020).
+Part 1 done 2026-12-20: everything is on 16.16. Part 2 done 2026-12-20: the cluster is on 18.7 (D-020).
 
 The cluster, `make dev` and `make test-postgres` use 16.3. The latest 16.x found on 2026-12-19 was 16.16 (check again
 when doing this). `squatter` and `timelord` use 18.7.
@@ -188,6 +188,17 @@ when doing this). `squatter` and `timelord` use 18.7.
    `POSTGRES_IMAGE` in the `Makefile`, and the versions in the documents.
 2. Decide whether to move to 18, to match the other projects. That is a major upgrade (dump and restore), with its own
    plan and approval.
+
+Plan for 18 (done 2026-12-20, except the last item):
+- Image `postgres:18.7-trixie`, with `--locale-provider=builtin --locale=C.UTF-8`, as `squatter`.
+- The same claim, with the new data beside the old: mounted at `/var/lib/postgresql`, `PGDATA` set in
+  `deploy/postgres.yaml` to `/var/lib/postgresql/18/docker` (and removed from the configmaps). The 16 files stay in
+  `db-files`, so going back is restoring the old `postgres.yaml` and configmap.
+- `scripts/local-postgres.sh`, the `Makefile` and the documents move to 18 as well.
+- Trial first: the tests; and a Docker volume laid out as the cluster's, taken from 16 to 18 with a backup, comparing
+  the counts and the order of the titles.
+- Cluster: stop the app, `make db-backup`, apply, `make db-restore BACKUP=file START=0`, check, start the app.
+- Later, after some time on 18: remove `db-files`, with its own approval.
 
 ## Future Work
 Seen while reading the code. Not part of this work; the code has not been run to confirm them.

@@ -95,6 +95,13 @@ EOF
 - Keep the StorageClass. It is needed to expand the volume later. If one of that name is left from an earlier restore, delete it
   first, since its backup URL cannot be changed.
 
+## Backups from before PostgreSQL 18
+
+A database volume backed up before the move to 18 holds only version 16 files, in `db-files`. With today's
+`deploy/postgres.yaml`, PostgreSQL 18 would ignore them and **start an empty database**. Restore such a backup with
+`deploy/postgres.yaml` and `deploy/viewmaster-configmap.yaml` as of commit `ca26889`, or load a database dump into 18
+with `make db-restore` instead.
+
 ## Restore onto the running cluster
 
 For lost or damaged data. Anything entered since the backup is lost. Restore only the claim that needs it.

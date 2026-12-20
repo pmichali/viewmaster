@@ -1,9 +1,9 @@
 # Repository Cleanup - Progress
 
 ## Current State
-- **Last completed checkpoint:** step 7, 2026-12-20
-- **Next:** step 8, part 2: move to PostgreSQL 18 (D-020); plan waiting for approval
-- **Commit status:** steps 1 to 7 are on `master` and pushed to GitHub (`209e9d5`); step 8, part 1, is committed on
+- **Last completed checkpoint:** step 8, 2026-12-20
+- **Next:** later, remove the old `db-files` (its own approval)
+- **Commit status:** steps 1 to 7 are on `master` and pushed to GitHub (`209e9d5`); step 8 is committed on
   `repo-cleanup`, not pushed
 
 ## Done by the user (2026-12-19)
@@ -64,7 +64,7 @@
 | 5 | Ruff (and `ty`) | Done 2026-12-19; no release |
 | 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | Done 2026-12-19; no release |
 | 7 | GitHub's vulnerability warnings | Done 2026-12-20; 0 open alerts |
-| 8 | PostgreSQL upgrade | 16.16 on the cluster 2026-12-20; 18 to do |
+| 8 | PostgreSQL upgrade | 16.16 on the cluster 2026-12-20; 18.7 on the cluster 2026-12-20 |
 
 ## Checks Last Run
 | Date | Check | Result |
@@ -110,9 +110,12 @@
 | 2026-12-20 | Step 8: `make test-postgres` on 16.16 | 256 passed, 13 xfailed |
 | 2026-12-20 | Step 8: `viewmaster-20261220-074704.sql` loaded with `make dev-copy` on 16.16, then `REINDEX DATABASE` | 700 movies, as in the cluster; list page 200, 606 shown |
 | 2026-12-20 | Step 8: `kubectl diff` (only the image), backup `viewmaster-20261220-074846.sql`, apply, `REINDEX DATABASE` | 16.16; 700 movies; no invalid indexes; login and list 200, 606 shown; no errors in the logs |
+| 2026-12-20 | Step 8, 18.7: `make check`, `make test-postgres` | 257 passed, 13 xfailed |
+| 2026-12-20 | Step 8: a Docker volume laid out as the cluster's, 16.16 to 18.7 to 16.16, with `viewmaster-20261220-074846.sql` | Same counts (700 movies) and title order; `db-files` kept; 16 still reads it |
+| 2026-12-20 | Step 8: `make dev-copy` on 18.7 | List page 200, 606 shown |
+| 2026-12-20 | Step 8: cluster to 18.7 (app stopped, backup `viewmaster-20261220-075902.sql`, apply, `db-restore START=0`, start) | Counts and title order as on 16; login and list 200, 606 shown; no errors in the logs |
 
 ## Unverified
-- `make db-restore` and `make deploy` (with its backup) have not been run against the cluster.
 - The new pod scripts (`exec-into-pod`, `show-pod-log`, `monitor-log`, `delete-pod`) have not been run.
 - Sign-in and editing under `make dev` with your own `dev.env`.
 

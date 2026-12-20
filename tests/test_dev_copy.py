@@ -78,7 +78,7 @@ def backups(tmp_path):
 
 def dev_copy(bin_, dev_env, *args, backups=None):
     env = {
-        "POSTGRES_IMAGE": "postgres:16.3-alpine",
+        "POSTGRES_IMAGE": "postgres:18.7-trixie",
         "DEV_ENV": str(dev_env),
         "DEV_PORT": "8123",
     }
@@ -139,8 +139,8 @@ def test_container_is_local_and_temporary(bin_, dev_env):
     [start] = [c for c in bin_.calls() if c.startswith("docker run")]
     assert "--rm --name viewmaster-dev" in start
     assert "--publish 127.0.0.1::5432" in start
-    assert "--tmpfs /var/lib/postgresql/data" in start
-    assert start.endswith("postgres:16.3-alpine")
+    assert "--tmpfs /var/lib/postgresql " in start
+    assert start.endswith("postgres:18.7-trixie")
 
 
 def test_dev_copy_loads_the_newest_backup(bin_, dev_env, backups):

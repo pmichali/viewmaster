@@ -25,3 +25,16 @@ def test_make_audit_uses_the_uv_of_the_image():
     assert audit is not None
     assert image is not None
     assert audit.group(1) == image.group(1)
+
+
+def test_local_postgres_is_like_the_cluster():
+    """Same image and locale, or the tests and make dev can differ from the cluster."""
+    makefile = (PROJECT / "Makefile").read_text(encoding="utf-8")
+    deploy = (PROJECT / "deploy/postgres.yaml").read_text(encoding="utf-8")
+    local = (PROJECT / "scripts/local-postgres.sh").read_text(encoding="utf-8")
+    image = re.search(r"^POSTGRES_IMAGE \?= (\S+)$", makefile, re.M)
+    assert image is not None
+    assert f"image: {image.group(1)}\n" in deploy
+    locale = "--locale-provider=builtin --locale=C.UTF-8"
+    assert locale in deploy
+    assert locale in local

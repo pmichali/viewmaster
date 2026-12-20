@@ -7,4 +7,3 @@ data:
   ALLOWED_HOSTS: "*"
   LOGLEVEL: "info"
   DEBUG: "0"
-  PGDATA: "/var/lib/postgresql/data/db-files/"

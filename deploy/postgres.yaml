@@ -64,14 +64,24 @@ spec:
           persistentVolumeClaim:
             claimName: viewmaster-postgres-pvc
       containers:
-        - image: postgres:16.16-alpine
+        # Keep the same as POSTGRES_IMAGE in the Makefile (a test checks this). A new major version cannot
+        # read the old one's files.
+        - image: postgres:18.7-trixie
           name: postgres
           ports:
             - containerPort: 5432
               name: postgres
           volumeMounts:
             - name: viewmaster-data
-              mountPath: /var/lib/postgresql/data
+              # Version 18 images expect their volume here, not in /var/lib/postgresql/data as before.
+              mountPath: /var/lib/postgresql
+          env:
+            # Used only when the database is first made. Keep the same as in scripts/local-postgres.sh.
+            - name: POSTGRES_INITDB_ARGS
+              value: "--locale-provider=builtin --locale=C.UTF-8"
+            # A subdirectory per major version, so the files of the version before are left alone.
+            - name: PGDATA
+              value: /var/lib/postgresql/18/docker
           envFrom:
           - secretRef:
               name: viewmaster-secrets

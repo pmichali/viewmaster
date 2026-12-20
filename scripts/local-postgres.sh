@@ -17,10 +17,11 @@ start_postgres() {
     : "${POSTGRES_IMAGE:?must be set (use the Makefile targets)}"
     container=$(docker run --detach --rm --name "$1" \
         --publish 127.0.0.1::5432 \
-        --tmpfs /var/lib/postgresql/data \
+        --tmpfs /var/lib/postgresql \
         --env POSTGRES_DB=viewmaster \
         --env POSTGRES_USER=viewmaster \
         --env POSTGRES_HOST_AUTH_METHOD=trust \
+        --env POSTGRES_INITDB_ARGS="--locale-provider=builtin --locale=C.UTF-8" \
         "$POSTGRES_IMAGE") || return 1
 
     # Use TCP: during its setup, the image runs a server that only has a Unix socket.
