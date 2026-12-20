@@ -1,6 +1,6 @@
 [project]
 name = "movie_library"
-version = "0.4.2"
+version = "0.4.3"
 description = "My movies"
 authors = [{ name = "Paul Michali", email = "pc@access2.one" }]
 readme = "README.md"

@@ -34,7 +34,7 @@ spec:
           configMap:
             name: viewmaster-nginx-config
       containers:
-        - image: pmichali/viewmaster-app:v0.4.2
+        - image: pmichali/viewmaster-app:v0.4.3
           imagePullPolicy: Always
           name: app
           ports:
