@@ -178,6 +178,8 @@ still has the old `pyproject.toml`; `repo-cleanup` has newer packages and `uv.lo
 3. Update or dismiss the rest, each with its reason.
 
 ## 11. PostgreSQL upgrade (added 2026-12-19, step 8)
+Part 1 done 2026-12-20: everything is on 16.16. Part 2 (18) is decided (D-020).
+
 The cluster, `make dev` and `make test-postgres` use 16.3. The latest 16.x found on 2026-12-19 was 16.16 (check again
 when doing this). `squatter` and `timelord` use 18.7.
 

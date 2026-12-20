@@ -85,3 +85,7 @@ Decisions are recorded here once you approve them.
 - **Decision:** `make audit` runs `uv audit` with the uv version of the Dockerfile.
 - **Why:** GitHub warns only about what is pushed there, and the installed uv (0.10.9) does not audit.
 - **Approval:** User, 2026-12-19.
+
+## D-020 PostgreSQL moves to 18
+- **Decision:** Viewmaster uses the same major version as the other projects (`squatter`, `timelord`: 18.7).
+- **Approval:** User, 2026-12-20.

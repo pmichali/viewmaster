@@ -37,7 +37,7 @@ Changes to movies are recorded by `django-auditlog`.
 |---|---|
 | `app` container | Django, served by gunicorn on port 8080. At start it collects static files and runs migrations |
 | `nginx` container | In the same pod, on port 80: serves `/static/` and `/media/`, and passes the rest to gunicorn |
-| `postgres` | PostgreSQL 16.3, which holds the catalog, on `viewmaster-postgres-pvc` |
+| `postgres` | PostgreSQL 16.16, which holds the catalog, on `viewmaster-postgres-pvc` |
 | `viewmaster-app-pvc` | Cover images (`/vol/web/media`) and static files |
 | `viewmaster-cm`, `viewmaster-secrets` | Settings, and secret values |
 | `viewmaster-service` | A `LoadBalancer` Service on port 80. An ingress (Traefik and cert-manager) gives it a domain name over HTTPS |

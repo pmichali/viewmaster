@@ -12,7 +12,7 @@ KUBECTL := kubectl --context $(KUBE_CONTEXT)
 export KUBE_CONTEXT
 
 # PostgreSQL for dev, dev-copy and test-postgres. Keep it the same as in deploy/postgres.yaml.
-POSTGRES_IMAGE ?= postgres:16.3-alpine
+POSTGRES_IMAGE ?= postgres:16.16-alpine
 
 # uv for "make audit": older releases do not audit. Keep it the same as in the Dockerfile.
 AUDIT_UV_VERSION := 0.13.15

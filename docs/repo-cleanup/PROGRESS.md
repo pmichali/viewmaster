@@ -1,10 +1,10 @@
 # Repository Cleanup - Progress
 
 ## Current State
-- **Last completed checkpoint:** step 6; step 7 in progress, 2026-12-19
-- **Next:** the user merges and pushes; check that GitHub rescans and closes the alerts (step 7). Then step 8
-- **Commit status:** `master` on GitHub has v0.4.1 (`8373fae`); the `asgiref` and `charset-normalizer` update is
-  committed on `repo-cleanup`, not pushed
+- **Last completed checkpoint:** step 7, 2026-12-20
+- **Next:** step 8, part 2: move to PostgreSQL 18 (D-020); plan waiting for approval
+- **Commit status:** steps 1 to 7 are on `master` and pushed to GitHub (`209e9d5`); step 8, part 1, is committed on
+  `repo-cleanup`, not pushed
 
 ## Done by the user (2026-12-19)
 - `VIEWMASTER_SECRETS_DIR` and `VIEWMASTER_BACKUP_DIR` added to `~/.profile`.
@@ -51,7 +51,7 @@
 
 - 2026-12-20: the 67 alerts were still open. GitHub's last "Graph Update" run was on `00ccca3`, before the fix, so its
   dependency list has the old versions. To start a new run, `asgiref` and `charset-normalizer` were updated (no
-  release).
+  release). GitHub then scanned `209e9d5`, and all the alerts closed.
 
 ## Steps
 | Step | What | Status |
@@ -63,8 +63,8 @@
 | 4 | Package updates and removals, and the logout fix | Done 2026-12-19; released as v0.4.0, tagged `V0.4.0` |
 | 5 | Ruff (and `ty`) | Done 2026-12-19; no release |
 | 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | Done 2026-12-19; no release |
-| 7 | GitHub's vulnerability warnings | v0.4.1 deployed, `make audit` added; alerts to be checked |
-| 8 | PostgreSQL upgrade | To do |
+| 7 | GitHub's vulnerability warnings | Done 2026-12-20; 0 open alerts |
+| 8 | PostgreSQL upgrade | 16.16 on the cluster 2026-12-20; 18 to do |
 
 ## Checks Last Run
 | Date | Check | Result |
@@ -107,6 +107,9 @@
 | 2026-12-19 | `make deploy` (v0.4.1), with its backup `viewmaster-20261219-220256.sql` | Rolled out; 502 for a few seconds, then list (v0.4.1) and login 200 |
 | 2026-12-19 | `make audit` | No known vulnerabilities |
 | 2026-12-20 | After updating `asgiref` and `charset-normalizer`: `make check`, `make type-check`, `make audit`, `make test-postgres`, `make build-local` | Pass; 256 passed, 13 xfailed; no known vulnerabilities |
+| 2026-12-20 | Step 8: `make test-postgres` on 16.16 | 256 passed, 13 xfailed |
+| 2026-12-20 | Step 8: `viewmaster-20261220-074704.sql` loaded with `make dev-copy` on 16.16, then `REINDEX DATABASE` | 700 movies, as in the cluster; list page 200, 606 shown |
+| 2026-12-20 | Step 8: `kubectl diff` (only the image), backup `viewmaster-20261220-074846.sql`, apply, `REINDEX DATABASE` | 16.16; 700 movies; no invalid indexes; login and list 200, 606 shown; no errors in the logs |
 
 ## Unverified
 - `make db-restore` and `make deploy` (with its backup) have not been run against the cluster.
