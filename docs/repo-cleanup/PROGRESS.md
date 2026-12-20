@@ -1,9 +1,9 @@
 # Repository Cleanup - Progress
 
 ## Current State
-- **Last completed checkpoint:** step 4, 2026-12-19 (v0.4.0 not released)
-- **Next:** the v0.4.0 release (tag, build, backup, deploy), each on your approval; then step 5
-- **Commit status:** steps 1 to 4 committed on `repo-cleanup`; `V0.3.5` tagged locally; nothing pushed to Git
+- **Last completed checkpoint:** step 4, 2026-12-19
+- **Next:** step 5, on your approval
+- **Commit status:** steps 1 to 4 committed on `repo-cleanup`; `V0.3.5` and `V0.4.0` tagged locally; nothing pushed to Git
 
 ## Done by the user (2026-12-19)
 - `VIEWMASTER_SECRETS_DIR` and `VIEWMASTER_BACKUP_DIR` added to `~/.profile`.
@@ -42,7 +42,7 @@
 | 1 | uv, one `Makefile`, Dockerfile, `set-version`, Django 6.0.11 | Done 2026-12-19; released as v0.3.5, tagged `V0.3.5` |
 | 2 | Scripts, environment variables, backup and local database | Done 2026-12-19; no release |
 | 3 | Unit tests | Done 2026-12-19; no release |
-| 4 | Package updates and removals, and the logout fix | Done 2026-12-19; v0.4.0 not released yet |
+| 4 | Package updates and removals, and the logout fix | Done 2026-12-19; released as v0.4.0, tagged `V0.4.0` |
 | 5 | Ruff (and `ty`) | To do |
 | 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | To do |
 
@@ -74,6 +74,10 @@
 | 2026-12-19 | Step 4: `make build-local`, then the image on a temporary PostgreSQL 16.3 | Pass: all migrations; Django 6.1.4, `psycopg2`; list, static file, sign-in, find page, logout by POST (returns to the list) |
 | 2026-12-19 | Step 4: migrations on a copy of the 19:55 backup (`scripts/dev-copy`, made-up `dev.env`) | Pass: auditlog `0013`-`0017`; 1088 entries now JSON; 700 movies; list page 200 |
 | 2026-12-19 | Step 4: `make set-version VERSION=0.4.0`, `scripts/set-version --check` | 0.4.0 |
+| 2026-12-19 | `make build` (v0.4.0), `make diff` (only the image tag) | Pass |
+| 2026-12-19 | `make deploy`, with its backup | `viewmaster-20261219-210339.sql`, 1.46 MB; rolled out; auditlog `0013`-`0017` applied |
+| 2026-12-19 | Deployed app, through a port-forward: list (v0.4.0, 606 shown), logout form, static file, login page, find page redirects when signed out | Pass; no errors in the app log; nginx only 200 and 302 |
+| 2026-12-19 | Deployed v0.4.0 checked by the user, including logout | OK |
 
 ## Unverified
 - `make db-restore` and `make deploy` (with its backup) have not been run against the cluster.
