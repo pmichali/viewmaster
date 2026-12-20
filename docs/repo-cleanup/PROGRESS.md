@@ -1,10 +1,10 @@
 # Repository Cleanup - Progress
 
 ## Current State
-- **Last completed checkpoint:** step 6, 2026-12-19
-- **Next:** step 7 or 8, on your approval
-- **Commit status:** steps 1 to 4 committed on `repo-cleanup` and pushed to `origin` and `upstream` (GitHub) by the user;
-  steps 5 and 6 committed, not pushed
+- **Last completed checkpoint:** step 6; step 7 in progress, 2026-12-19
+- **Next:** finish step 7 (commit, release v0.4.1, push, check the alerts), then step 8
+- **Commit status:** steps 1 to 6 committed, merged into `master` and pushed by the user; the step 7 changes are not
+  committed
 
 ## Done by the user (2026-12-19)
 - `VIEWMASTER_SECRETS_DIR` and `VIEWMASTER_BACKUP_DIR` added to `~/.profile`.
@@ -43,6 +43,12 @@
   `urllib.parse`; optional types on two view methods. Suppressed: `help_text = None` in `forms.py` (two lines), and the
   override rule for `views.py` (in `pyproject.toml`).
 
+## Notes on step 7
+- 67 open Dependabot alerts (1 critical), all in `uv.lock`, in six indirect packages that step 4 did not move:
+  `certifi`, `idna`, `sqlparse` and `urllib3` (in the image), `filelock` and `virtualenv` (`pre-commit` only).
+- All six updated, with `distlib`, `packaging` and `python-discovery`. Every alert's fixed version is met; GitHub
+  confirms only after the change is on `master` there.
+
 ## Steps
 | Step | What | Status |
 |---|---|---|
@@ -53,7 +59,7 @@
 | 4 | Package updates and removals, and the logout fix | Done 2026-12-19; released as v0.4.0, tagged `V0.4.0` |
 | 5 | Ruff (and `ty`) | Done 2026-12-19; no release |
 | 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | Done 2026-12-19; no release |
-| 7 | GitHub's vulnerability warnings | To do |
+| 7 | GitHub's vulnerability warnings | Packages updated, version 0.4.1; not released |
 | 8 | PostgreSQL upgrade | To do |
 
 ## Checks Last Run
@@ -93,6 +99,7 @@
 | 2026-12-19 | Step 5: `make build-local` | Pass |
 | 2026-12-19 | Step 5, with `django-stubs`: `make type-check`, `make check`, `make test-postgres` | Pass; 255 passed, 13 xfailed |
 | 2026-12-19 | Step 6: `make check`, `make type-check`, `make test-postgres`, `make build-local` | Pass; 255 passed, 13 xfailed |
+| 2026-12-19 | Step 7: `make check`, `make type-check`, `pre-commit` with new hook environments, `make test-postgres`, `make build-local` (v0.4.1) | Pass; 255 passed, 13 xfailed |
 
 ## Unverified
 - `make db-restore` and `make deploy` (with its backup) have not been run against the cluster.
