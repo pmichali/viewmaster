@@ -53,3 +53,7 @@ Decisions are recorded here once you approve them.
 - **Decision:** `make dev` (empty) and `make dev-copy` (from a backup), instead of connecting to the live database.
 - **Why:** As in the other projects.
 - **Approval:** User, 2026-12-19.
+
+## D-013 The logout fix is part of v0.4.0
+- **Decision:** Fix logout with the package updates (step 4), as an exception to D-003.
+- **Approval:** User, 2026-12-19.

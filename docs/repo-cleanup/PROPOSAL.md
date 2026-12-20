@@ -144,7 +144,7 @@ approved separately.
 | 1 | uv, one `Makefile`, Dockerfile, `set-version`, Django 6.0.11 | 1, 4 | Sonnet 5.5 | v0.3.5 (security) |
 | 2 | Scripts, environment variables, backup and local database | 5, 6, 7 | Sonnet 5.5; Opus 5.5 to review `db-restore` | None |
 | 3 | Unit tests | 8 | Opus 5.5 | None |
-| 4 | Package updates and removals | 2 | Opus 5.5 | v0.4.0 |
+| 4 | Package updates and removals, and the logout fix (D-013) | 2 | Opus 5.5 | v0.4.0 |
 | 5 | Ruff (and `ty`) | 3 | Sonnet 5.5 | With the next release |
 | 6 | Documents | 9 | Sonnet 5.5 | None |
 

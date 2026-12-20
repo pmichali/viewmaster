@@ -1,7 +1,0 @@
-#!/bin/bash
-if [ $# -eq 0 ]; then
-    WHICH="-c app"
-else
-    WHICH="-c $1"
-fi
-kubectl logs -n viewmaster deploy/viewmaster ${WHICH}

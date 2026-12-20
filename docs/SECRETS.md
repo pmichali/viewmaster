@@ -1,6 +1,7 @@
 # Viewmaster - Changing Secret Values
 
-The values are in `~/workspace/secrets/viewmaster/prod.env`, outside of the repository. `make secrets` creates the Secret
+The values are in `prod.env` in the folder named by `VIEWMASTER_SECRETS_DIR`, outside of the
+repository. `make secrets` creates the Secret
 `viewmaster-secrets` from that file. The names are listed in `deploy/prod.env.example`.
 
 Run these in your own terminal, from the top directory, so that no value is shown to anyone else.
@@ -31,7 +32,7 @@ database name or user needs changes in the database too.
 This checks the file without touching the cluster. Only the reminder to restart should be printed.
 
 ```bash
-KUBECTL=true scripts/create-secrets ~/workspace/secrets/viewmaster/prod.env
+KUBECTL=true scripts/create-secrets "$VIEWMASTER_SECRETS_DIR/prod.env"
 ```
 
 ## 4. Database password (only if it changed)
@@ -67,7 +68,6 @@ Open the app and check that your movies are listed. After a new OMDb key, also t
 
 ## Afterwards
 
-If you run the app locally, create `dev.env` again:
-`python3 make-dev-setup-script.py <viewmaster-postgres-dev service IP>`.
+If you run the app locally, copy a changed `OMDB_API_KEY` to `dev.env`.
 
 A database restored from a backup taken before a password change has the old password. Do step 4 after such a restore.

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Back up the cluster's database to $BACKUP_DIR/viewmaster-<timestamp>.sql on this machine.
+# Usage: KUBECTL="kubectl --context ..." BACKUP_DIR=folder scripts/db-backup
+# After a successful backup, backups of that name older than KEEP_DAYS are deleted.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+source scripts/db-common.sh
+
+KEEP_DAYS=35
+
+need_backup_dir
+# Only this user can read the backups.
+umask 077
+mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR"
+file="$BACKUP_DIR/viewmaster-$(date +%Y%m%d-%H%M%S).sql"
+partial="$file.partial"
+trap 'rm -f "$partial"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+pod_sh 'exec pg_dump --no-owner --no-privileges --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' >"$partial"
+check_backup "$partial"
+mv "$partial" "$file"
+echo "Backed up to $file ($(wc -c <"$file" | tr -d ' ') bytes)."
+
+# The new backup is always kept, as this is only reached after making it.
+find "$BACKUP_DIR" -maxdepth 1 -type f \( -name 'viewmaster-*.sql' -o -name 'viewmaster-*.sql.partial' \) \
+    ! -path "$file" -mtime "+$KEEP_DAYS" -print -delete | sed 's/^/Deleted old backup: /'

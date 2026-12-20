@@ -13,7 +13,14 @@ Backups go to the Longhorn backup target, `nfs://10.11.12.160:/longhorn/backup/`
 - The secret values, in `~/workspace/secrets/viewmaster/prod.env`. Without a copy you must make new ones (see "Database
   password" below).
 - This repository, and the job definitions in `picluster/longhorn-backup-schedule.yaml`.
-- The app image (`pmichali/viewmaster-app:v0.3.4`, arm64, on Docker Hub).
+- The app image (`pmichali/viewmaster-app`, arm64, on Docker Hub; the tag is in `deploy/deployment.yaml`).
+
+## Database dumps
+
+`make db-backup` writes the database to `VIEWMASTER_BACKUP_DIR` as `viewmaster-<date>-<time>.sql`, and `make deploy` does
+so first. `make db-restore BACKUP=file` replaces the database with one; the one replaced is kept in the database server, with
+the suffix `_previous`. Cover images are not in a dump. `make dev-copy` shows what a dump holds without touching the cluster.
+The older `viewmasterdb-*.tar` files are not read by these commands; restore one with `pg_restore`.
 
 ## What has been tried
 
@@ -120,7 +127,7 @@ The order matters: the claims must be restored **before** applying the files tha
 2. In Longhorn, set the backup target to `nfs://10.11.12.160:/longhorn/backup/` and wait for the backups to be listed.
 3. **Create the backup jobs** `c-dif7jg` and `c-2hmz3f` from `picluster/longhorn-backup-schedule.yaml`, first removing `uid`,
    `resourceVersion`, `creationTimestamp`, `generation` and `status`. Without the jobs, the claim labels do nothing.
-4. Put your copy of `prod.env` in `~/workspace/secrets/viewmaster/`, then run `make secrets`, which creates the namespace and
+4. Put your copy of `prod.env` in the folder named by `VIEWMASTER_SECRETS_DIR`, then run `make secrets`, which creates the namespace and
    the Secret. The names are listed in `deploy/prod.env.example`. (`make secrets` uses the context
    `kubernetes-admin@cluster.local`; set `KUBE_CONTEXT` if the new cluster's differs.)
 5. Apply `deploy/viewmaster-configmap.yaml` and `deploy/nginx-config.yaml`.
@@ -139,8 +146,8 @@ them. Use the same values, or set the new password inside the database pod:
 `kubectl exec -it -n viewmaster deploy/postgres -- psql -U viewmasterer -d viewmasterdb`, then `\password`.
 
 ### If the image is gone from Docker Hub
-Build it again (see `README.txt`). `poetry.lock` is not in Git, so a fresh clone needs `poetry lock` first, and may get newer
-package versions than the running image.
+Build it again from the version's tag with `make build` (see `README.txt`). `uv.lock` fixes the package versions. Tags
+before `V0.3.5` used Poetry without a committed lock, so they may get newer versions than the image had.
 
 ## Checks after a restore
 

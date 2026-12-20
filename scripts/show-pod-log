@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Show the log of the app's container, the database's ("db"), or another container of the app's pod ("nginx").
+set -euo pipefail
+source "$(dirname "$0")/kube.sh"
+
+target=$APP_DEPLOYMENT
+container=${1:-app}
+if [[ $container == db ]]; then
+    target=$DB_DEPLOYMENT
+    container=postgres
+fi
+"${KUBECTL[@]}" logs -n "$NAMESPACE" "$target" -c "$container"

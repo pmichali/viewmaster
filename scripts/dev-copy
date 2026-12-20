@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Run the app on this machine, on a temporary PostgreSQL container.
+# Usage: POSTGRES_IMAGE=... DEV_ENV=file scripts/dev-copy --empty        (an empty catalog)
+#        POSTGRES_IMAGE=... DEV_ENV=file scripts/dev-copy [FILE]         (a backup, by default the newest)
+# The app runs until it is stopped. Then the container, with any changes made, is removed.
+# It does not use kubectl, and always points the app at the container, so it cannot change the cluster's database.
+set -euo pipefail
+
+# A relative path is from where the script was called.
+file=${1:-}
+[[ -z "$file" || "$file" == /* || "$file" == --empty ]] || file="$PWD/$file"
+cd "$(dirname "$0")/.."
+root=$PWD
+source scripts/local-postgres.sh
+
+: "${DEV_ENV:?must be set (use the Makefile targets)}"
+DEV_PORT=${DEV_PORT:-8000}
+[[ -f "$DEV_ENV" ]] || { echo "Missing $DEV_ENV (see README.txt)." >&2; exit 1; }
+if [[ "$file" != --empty ]]; then
+    if [[ -z "$file" ]]; then
+        need_backup_dir
+        file=$(newest_backups)
+        [[ -n "$file" ]] || { echo "There is no backup. Run: make db-backup" >&2; exit 1; }
+    fi
+    check_backup "$file"
+fi
+require_docker
+
+trap remove_postgres EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# The name stops a second copy, and shows one that was left behind.
+if ! start_postgres viewmaster-dev; then
+    echo "Could not start the database. If one was left behind: docker rm -f viewmaster-dev" >&2
+    exit 1
+fi
+
+if [[ "$file" != --empty ]]; then
+    echo "Loading $file into a temporary database."
+    if ! docker exec --interactive "$container" \
+        psql -X -q -v ON_ERROR_STOP=1 --username=viewmaster --dbname=viewmaster <"$file" >/dev/null; then
+        echo "Could not load the backup." >&2
+        exit 1
+    fi
+fi
+
+# The values of dev.env first, so that nothing in it can point the app at another database.
+set -a
+source "$DEV_ENV"
+set +a
+unset PGHOSTADDR PGSERVICE PGSERVICEFILE DJANGO_SETTINGS_MODULE
+export DB_HOST=127.0.0.1 PGPORT="$postgres_port"
+export POSTGRES_DB=viewmaster POSTGRES_USER=viewmaster POSTGRES_PASSWORD=unused
+export DEBUG=1 ALLOWED_HOSTS=127.0.0.1,localhost HOSTNAME=localhost
+export TEST_LOG_ROOT="$root/public"
+mkdir -p "$TEST_LOG_ROOT"
+
+cd movie_library
+uv run python manage.py migrate
+if [[ "$file" == --empty ]]; then
+    DJANGO_SUPERUSER_PASSWORD=dev uv run python manage.py createsuperuser --noinput \
+        --username dev --email dev@localhost
+    echo "Sign in as dev, password dev."
+else
+    echo "Sign in as you do in the cluster. Cover images are not in a database backup. To copy them here:"
+    echo "  kubectl --context kubernetes-admin@cluster.local exec -n viewmaster deploy/viewmaster -c app --" \
+        "tar -C /vol/web -cf - media | tar -xf - -C public"
+fi
+
+echo "Running the app at http://127.0.0.1:$DEV_PORT/ . Changes to the database are lost when it stops (Ctrl-C)."
+# Ctrl-C is how the app is stopped, so it is not a failure.
+trap 'exit 0' INT
+uv run python manage.py runserver "127.0.0.1:$DEV_PORT"

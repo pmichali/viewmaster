@@ -12,16 +12,16 @@ A Django app that keeps a catalog of the movies I own. It runs only on the local
 
 Never read, print, copy or commit these, or quote their contents:
 
-- everything in `~/workspace/secrets/viewmaster/`
+- everything in the folder named by `VIEWMASTER_SECRETS_DIR` (`prod.env`, `dev.env`)
 - `deploy/viewmaster-secrets.env` and `movie_library/dev-setup.bash` (the old places)
-- `viewmasterdb-*.tar` and `temp/` (database dumps)
+- database dumps: `viewmaster-*.sql` and `viewmasterdb-*.tar` in the folder named by `VIEWMASTER_BACKUP_DIR`, and `temp/`
 
 Also never display a Kubernetes Secret or the environment of a pod. If a task needs a secret, ask me to do that part.
 
 ## Kubernetes
 
 - The image tag is in `deploy/deployment.yaml`. See `README.txt` for building and deploying.
-- `movie_library/Makefile` is replaced by the top `Makefile` and is to be deleted. Its `clean` runs `git clean`: do not run it.
+- Scripts are in `scripts/`; `make help` lists the targets. `make dev` and `make dev-copy` use a temporary local database.
 - The version is set with `make set-version VERSION=X.Y.Z`.
 - Ask before any command that changes the cluster, the image registry, a database or a volume. `kubectl get`, `describe` and
   `diff` are fine.
@@ -40,6 +40,9 @@ Also never display a Kubernetes Secret or the environment of a pod. If a task ne
 - Report which files changed, which checks ran, and what remains to be verified.
 
 ## Current Work
+
+Repository cleanup, on branch `repo-cleanup`: see `docs/repo-cleanup/PROGRESS.md` (state and next steps), `PROPOSAL.md` and
+`DECISIONS.md` there. Keep them up to date, and stop at each step for my approval.
 
 Backups: see `docs/backups/PROGRESS.md` (state and next steps) and `docs/backups/DECISIONS.md`. Keep both up to date, and stop
 at each step for my approval.

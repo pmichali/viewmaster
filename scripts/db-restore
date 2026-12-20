@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Replace the cluster's database with a backup.
+# Usage: KUBECTL="kubectl --context ..." [START=0] scripts/db-restore FILE
+# The backup is loaded into a new database while the app still runs. Only if that succeeds is the app
+# stopped and the new database swapped in, by renaming. The old one is kept, with the suffix _previous,
+# until the next restore. Then the app is started, unless START=0.
+set -euo pipefail
+
+# A relative path is from where the script was called.
+file=${1:-}
+[[ -z "$file" || "$file" == /* ]] || file="$PWD/$file"
+cd "$(dirname "$0")/.."
+source scripts/db-common.sh
+
+START=${START:-1}
+if [[ -z "$file" ]]; then
+    echo "Usage: make db-restore BACKUP=file [START=0]. Newest backups:" >&2
+    need_backup_dir
+    newest_backups 5 >&2
+    exit 1
+fi
+if [[ "$START" != 0 && "$START" != 1 ]]; then
+    echo "START must be 0 or 1." >&2
+    exit 1
+fi
+check_backup "$file"
+replicas=$($KUBECTL get deployment viewmaster --namespace viewmaster -o jsonpath='{.spec.replicas}')
+
+echo "This replaces the cluster's database with $file."
+echo "All changes made since that backup are lost. Cover images are not changed."
+echo "The database of now is kept, with the suffix _previous, and replaces any earlier one kept that way."
+read -r -p "Type yes to continue: " answer || true
+if [[ "${answer:-}" != yes ]]; then
+    echo "Cancelled; nothing changed."
+    exit 1
+fi
+
+loading=1
+stopped=
+cleanup() {
+    if [[ -n "$loading" ]]; then
+        drop_database _restore || echo "Could not drop the database with the suffix _restore." >&2
+    fi
+    if [[ -n "$stopped" ]]; then
+        echo "The restore failed. Starting the app again." >&2
+        $KUBECTL scale deployment/viewmaster --namespace viewmaster --replicas="$replicas" >&2 || true
+    fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+echo "Loading the backup into a new database."
+# The count fails unless the backup has the catalog's table.
+if ! load_backup _restore "$file" || ! count=$(sql _restore <<<'SELECT count(*) FROM viewmaster_movie;'); then
+    echo "Could not load the backup. The database and the app were left as they were." >&2
+    exit 1
+fi
+
+echo "Stopping the app."
+stopped=1
+$KUBECTL scale deployment/viewmaster --namespace viewmaster --replicas=0
+$KUBECTL wait pod --namespace viewmaster --selector app=viewmaster,tier=app --for=delete --timeout=120s
+
+echo "Swapping the databases."
+drop_database _previous
+admin_sql _previous >/dev/null <<'SQL'
+SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = :'live';
+SELECT :'live' || '_restore' AS restored \gset
+BEGIN;
+ALTER DATABASE :"live" RENAME TO :"other";
+ALTER DATABASE :"restored" RENAME TO :"live";
+COMMIT;
+SQL
+loading=
+stopped=
+echo "Restored: $count movies."
+
+if [[ "$START" == 0 ]]; then
+    echo "The app is stopped. Start it with 'make deploy'."
+    exit 0
+fi
+$KUBECTL scale deployment/viewmaster --namespace viewmaster --replicas="$replicas"
+$KUBECTL rollout status deployment/viewmaster --namespace viewmaster --timeout=5m

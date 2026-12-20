@@ -25,11 +25,12 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-default-groups
 
-COPY README.txt LICENSE runserver.bash ./
+COPY README.txt LICENSE ./
+COPY scripts/runserver.bash ./scripts/
 COPY movie_library/ ./movie_library/
-RUN chmod +x /code/runserver.bash
+RUN chmod +x /code/scripts/runserver.bash
 
 # Gunicorn; nginx, in the same pod, serves port 80
 EXPOSE 8080
 
-CMD ["/code/runserver.bash"]
+CMD ["/code/scripts/runserver.bash"]

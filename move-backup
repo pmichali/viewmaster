@@ -1,3 +1,0 @@
-TIMESTAMP=`date "+%C%y-%m-%d.%H%M"`
-kubectl cp -n viewmaster `:viewmasterdb.tar "viewmasterdb-${TIMESTAMP}.tar"
-

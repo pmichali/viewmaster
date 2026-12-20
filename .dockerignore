@@ -4,7 +4,7 @@
 !uv.lock
 !README.txt
 !LICENSE
-!runserver.bash
+!scripts/runserver.bash
 !movie_library/
 # Never in the image, even inside the folders allowed above.
 **/__pycache__

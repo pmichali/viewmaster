@@ -10,10 +10,19 @@ When completed you can access locally using IP of the viewmaster service and por
 remotely with your provided domain name.
 
 
+FOLDERS FOR SECRETS AND BACKUPS
+===============================
+
+Both are outside of this repository. Name them in your shell profile (such as ~/.profile); there is no default:
+
+export VIEWMASTER_SECRETS_DIR="$HOME/workspace/secrets/viewmaster"
+export VIEWMASTER_BACKUP_DIR="$HOME/workspace/backups/viewmaster"
+
+
 SECRETS
 =======
 
-The secret values are not kept in this repository. Put them in ~/workspace/secrets/viewmaster/prod.env,
+The secret values are not kept in this repository. Put them in prod.env in VIEWMASTER_SECRETS_DIR,
 using the names in deploy/prod.env.example, as plain NAME=value lines (no "export", and no quotes).
 
 To change values in a running app, follow docs/SECRETS.md.
@@ -57,54 +66,32 @@ web site, clicking on the API KEY tab, and then entering the email address you w
 limited to 1,000 requests per day, unless you become a patron (paid) member.
 
 The key will be emailed to you and you must enter it as OMDB_API_KEY in the secrets file,
-~/workspace/secrets/viewmaster/prod.env (see SECRETS). For local use of the app and import tool,
-create dev.env from it, as described in the next section.
+prod.env (see SECRETS). For local use of the app, also put it in dev.env (see LOCAL DEVELOPMENT).
 
 
 LOCAL DEVELOPMENT
 =================
 
-To access the database from local Mac, do the following under Kubernetes:
+The app runs on your machine against a temporary PostgreSQL container (Docker Desktop must be running). It
+never uses the cluster's database.
 
-kubectl expose service viewmaster-postgres -n viewmaster --port=5432 --target-port=5432 --name=viewmaster-postgres-dev --type=LoadBalancer
-service/viewmaster-postgres-dev exposed
+Put dev.env in VIEWMASTER_SECRETS_DIR, with lines of NAME=value. OMDB_API_KEY is needed to look up movies;
+SECRET_KEY is optional. Database settings in it are ignored.
 
-Then, note the IP address of the viewmaster-postgres-dev service.
+make dev                    an empty catalog; sign in as dev, password dev
+make dev-copy               a copy of the newest backup (or BACKUP=file); sign in as in the cluster
 
-Then, from the top directory, create ~/workspace/secrets/viewmaster/dev.env from prod.env, giving that IP:
-
-python3 make-dev-setup-script.py <viewmaster-postgres-dev service IP>
-
-After "source ~/workspace/secrets/viewmaster/dev.env", you can run "python3 manage.py CMD" from the
-viewmaster/movie_library area. First, do a 'collectstatic', and then 'runserver' command and access the
-service at 127.0.0.1:8000/
+Then open http://127.0.0.1:8000/ (another port: DEV_PORT=8001). Ctrl-C stops the app and removes the database.
 
 
-IMPORTING IMDB INFO
-===================
+BACKING UP AND RESTORING THE DATABASE
+=====================================
 
-Source dev.env, as in LOCAL DEVELOPMENT (it also sets the python path).
+make db-backup              writes viewmaster-<date>-<time>.sql to VIEWMASTER_BACKUP_DIR, and deletes
+                            such files older than 35 days
+make db-restore BACKUP=file replaces the cluster's database with that file (asks first)
 
-From viewmaster/movie_library, you can run:
-
-python3 viewmaster/imdb_import.py
-
-Follow the prompts to process each movie that does not have IMDB information. You can select one of the
-entries from the list of candidates, and then save that information. If the selection does not seem to
-match, rather than confirming, you can go back and select another candidate, skip the movie or quit.
-
-Each time you run the script, it will process the remaining files.
-
-
-BACKING UP DATABASE
-===================
-
-./exec-into-db-pod
-pg_dump -U viewmasterer -W -F t viewmasterdb > viewmasterdb.tar
-[enter password]
-exit
-
-./move-backup
+"make deploy" makes a backup first. Cover images are not in these files; see docs/backups/RESTORE.md.
 
 
 BUILDING/DEPLOYING FOR KUBERNETES
@@ -117,8 +104,7 @@ From the top directory, with Docker Desktop running:
 make set-version VERSION=X.Y.Z    (then commit)
 make build                        (builds the image and pushes it)
 make diff                         (shows what deploying would change)
-                                  (back up the database: see BACKING UP DATABASE)
-make deploy
+make deploy                       (backs up the database first)
 make tag MSG="..."                (creates the Git tag VX.Y.Z)
 
 
