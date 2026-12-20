@@ -163,11 +163,19 @@ Seen while reading the code. Not part of this work; the code has not been run to
 - Changing the mode or filters behaves differently from a search.
 - The list has no paging; all movies and covers are on one page.
 
-**Likely bugs**
+**Likely bugs** (each has an expected-failure test since step 3)
 - **Confirmed broken (user, 2026-12-19):** logout. The link is a GET request, which Django 5.0 and later refuses.
 - Find results fail if the title is empty (`matches` is not set).
 - `MovieImdbCreateEditForm.clean_release` is for a field the form does not have, so it never runs.
 - `STATICFILES_STORAGE` was removed in Django 5.1, so the WhiteNoise storage setting is ignored (`STORAGES` replaces it).
+- Found by the tests: deleting a movie, or removing its IMDB info, fails with a server error when that IMDB info has no
+  cover file (`ImdbInfo.remove_unused` asks for the path of a missing file). The movie is already deleted or changed;
+  the IMDB info is kept.
+- Found by the tests: "Clear IMDB Info" on the edit page clears it at once; the clear page that follows changes nothing.
+- Found by the tests: `Movie.get_absolute_url` names the URL `movie-update`, which does not exist (the admin's "View on
+  site").
+- Found by the tests: an unknown movie number gives a server error, not "not found" (edit, delete and clear pages).
+- Found by the tests: if OMDb fails or refuses a search, the find results page gives a server error.
 
 **Security**
 - The movie list needs no login, and it can be reached from the internet through the ingress.

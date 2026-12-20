@@ -24,6 +24,9 @@ dev = [
     "black>=25.12.0,<26",
     "pre-commit>=4.5.1",
     "pylint>=3.3.9,<4",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
 ]
 
 [tool.uv]
@@ -32,3 +35,19 @@ package = false
 default-groups = "all"
 # Do not use releases less than 3 days old
 exclude-newer = "P3D"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+# The app runs from movie_library/; tests/ is imported from the top folder.
+pythonpath = ["movie_library", "."]
+testpaths = ["tests"]
+addopts = ["--strict-markers"]
+xfail_strict = true
+markers = ["postgres: needs the PostgreSQL container that make test-postgres starts"]
+
+[tool.coverage.run]
+source = ["movie_library"]
+omit = ["*/migrations/*", "movie_library/manage.py", "movie_library/movie_library/asgi.py", "movie_library/movie_library/wsgi.py"]
+
+[tool.coverage.report]
+show_missing = true

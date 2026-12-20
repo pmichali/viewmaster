@@ -1,19 +1,31 @@
 # Repository Cleanup - Progress
 
 ## Current State
-- **Last completed checkpoint:** step 2, 2026-12-19
-- **Next:** step 3, on your approval
-- **Commit status:** steps 1 and 2 committed on `repo-cleanup`; `V0.3.5` tagged locally; nothing pushed to Git
+- **Last completed checkpoint:** step 3, 2026-12-19
+- **Next:** step 4, on your approval
+- **Commit status:** steps 1 to 3 committed on `repo-cleanup`; `V0.3.5` tagged locally; nothing pushed to Git
 
-## Notes for step 3 (unit tests)
-- Plan: `PROPOSAL.md`, section 8. Suggested model: Opus 5.5.
-- There are no tests or test packages yet. Add `pytest`, `pytest-django` and `pytest-cov`, and the `make test`,
-  `test-postgres` and `coverage` targets.
-- `settings.py` takes the database from the environment and writes its log to `TEST_LOG_ROOT` (default `/var/log/`).
-- `scripts/local-postgres.sh` starts the temporary PostgreSQL (`start_postgres NAME`, with `POSTGRES_IMAGE` set).
-- The scripts can be tested with a stand-in `kubectl` that runs `exec` in a local container, as was done by hand for
-  `db-restore`.
-- Do not change the app's code: record a bug as `xfail`, and add it to Future Work.
+## Done by the user (2026-12-19)
+- `VIEWMASTER_SECRETS_DIR` and `VIEWMASTER_BACKUP_DIR` added to `~/.profile`.
+- The exposed database service `viewmaster-postgres-dev` deleted from the cluster.
+- `temp/` deleted.
+
+## Notes on step 3 (unit tests)
+- `pytest`, `pytest-django` and `pytest-cov` in the `dev` group; `make test`, `make test-postgres` and `make coverage`.
+- `tests/settings.py` imports the app's settings, then uses SQLite in memory (or the container of `make test-postgres`),
+  temporary media and log folders, and a made-up OMDb key. The tests remove the profile variables.
+- OMDb and cover downloads are answered by a stand-in for `requests.get`; any other request fails the test.
+- Script tests run with stand-ins for `kubectl` and `docker` first in `PATH`, so they cannot reach the cluster.
+  `make test-postgres` also runs `db-backup` and `db-restore` against its container (the test marked `postgres`).
+- Python coverage 98% (migrations not counted). Not covered: `forms.py` lines 128-138 (the IMDB form's
+  `clean_release`, which never runs) and 211-212 (unreachable, as the field checks the number first).
+- 14 expected failures (`xfail`, strict), each a Future Work item in `PROPOSAL.md`. Five are new (marked "found by the
+  tests").
+
+## Notes for step 4
+- Read the release notes of the major updates first (`PROPOSAL.md`, section 2).
+- The logout test (`tests/test_views_list.py`) is an expected failure; the fix makes it pass, so remove its `xfail`.
+  Likewise for the WhiteNoise `STORAGES` test if that is fixed then. Strict `xfail` makes a test that starts to pass fail.
 
 ## Steps
 | Step | What | Status |
@@ -21,7 +33,7 @@
 | 0 | Proposal | Done 2026-12-19 |
 | 1 | uv, one `Makefile`, Dockerfile, `set-version`, Django 6.0.11 | Done 2026-12-19; released as v0.3.5, tagged `V0.3.5` |
 | 2 | Scripts, environment variables, backup and local database | Done 2026-12-19; no release |
-| 3 | Unit tests | To do |
+| 3 | Unit tests | Done 2026-12-19; no release |
 | 4 | Package updates and removals, and the logout fix | To do |
 | 5 | Ruff (and `ty`) | To do |
 | 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | To do |
@@ -45,6 +57,10 @@
 | 2026-12-19 | `make dev` and `make dev-copy` with a made-up `dev.env`: list page, a static file, Ctrl-C | Pass; no container left |
 | 2026-12-19 | `db-restore` of that backup, on a local container with a stand-in `kubectl`: cancel, bad files, good file | Pass: 700 movies; previous database kept |
 | 2026-12-19 | `make build-local` after moving `runserver.bash` | Pass |
+| 2026-12-19 | Step 3: `make test` | 251 passed, 1 skipped (PostgreSQL only), 14 xfailed |
+| 2026-12-19 | Step 3: `make test-postgres` (PostgreSQL 16.3 container) | 252 passed, 14 xfailed; no container left |
+| 2026-12-19 | Step 3: `make coverage` | 98% of the Python code |
+| 2026-12-19 | Step 3: `make check` | Fails as before, only on `views.py` (too-many-branches); black passes |
 
 ## Unverified
 - `make db-restore` and `make deploy` (with its backup) have not been run against the cluster.

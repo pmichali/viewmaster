@@ -13,3 +13,4 @@ __pycache__
 .DS_Store
 deploy/viewmaster-secrets.env
 movie_library/dev-setup.bash
+htmlcov/

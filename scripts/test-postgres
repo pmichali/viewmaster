@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Run the tests on a temporary PostgreSQL container, which is always removed.
+# Usage: POSTGRES_IMAGE=postgres:16.x scripts/test-postgres [pytest arguments]
+# Also runs the tests marked "postgres": db-backup and db-restore against that container.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+source scripts/local-postgres.sh
+
+: "${POSTGRES_IMAGE:?must be set (use: make test-postgres)}"
+require_docker
+
+trap remove_postgres EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+start_postgres viewmaster-test
+export TEST_POSTGRES_PORT="$postgres_port" TEST_POSTGRES_CONTAINER="$container"
+
+uv run pytest "$@"

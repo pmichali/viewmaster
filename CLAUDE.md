@@ -36,7 +36,8 @@ Also never display a Kubernetes Secret or the environment of a pod. If a task ne
 ## Working With This Project
 
 - Inspect the existing files first. Explain the approach before substantial changes, and keep them small.
-- `make check` runs pylint and black; `make format` reformats files. There are no tests yet.
+- `make check` runs pylint and black; `make format` reformats files. `make test` runs the tests (no cluster or Docker
+  needed), `make test-postgres` runs them on a temporary PostgreSQL container, and `make coverage` reports coverage.
 - Report which files changed, which checks ran, and what remains to be verified.
 
 ## Current Work

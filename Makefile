@@ -11,7 +11,7 @@ NAMESPACE := viewmaster
 KUBECTL := kubectl --context $(KUBE_CONTEXT)
 export KUBE_CONTEXT
 
-# PostgreSQL for dev and dev-copy. Keep it the same as in deploy/postgres.yaml.
+# PostgreSQL for dev, dev-copy and test-postgres. Keep it the same as in deploy/postgres.yaml.
 POSTGRES_IMAGE ?= postgres:16.3-alpine
 
 # Folders outside of the project, named by environment variables (set them in your shell profile; see
@@ -27,7 +27,7 @@ BACKUPS = BACKUP_DIR="$(VIEWMASTER_BACKUP_DIR)"
 CODE := movie_library/viewmaster
 
 .DEFAULT_GOAL := help
-.PHONY: help sync check format set-version tag build-local build secrets diff deploy dev dev-copy db-backup db-restore clean
+.PHONY: help sync check format test test-postgres coverage set-version tag build-local build secrets diff deploy dev dev-copy db-backup db-restore clean
 
 help: ## Show this help
 	@echo "Usage: make [target]"
@@ -42,6 +42,15 @@ check: ## Run pylint, and check the formatting with black
 
 format: ## Reformat files with black
 	uv run black $(CODE)
+
+test: ## Run the tests (SQLite; no cluster, no Docker) [ARGS=...]
+	uv run pytest $(ARGS)
+
+test-postgres: ## Run the tests on a temporary PostgreSQL container (needs Docker) [ARGS=...]
+	@POSTGRES_IMAGE=$(POSTGRES_IMAGE) scripts/test-postgres $(ARGS)
+
+coverage: ## Run the tests with a coverage report (also in htmlcov/)
+	uv run pytest --cov --cov-report=term-missing --cov-report=html
 
 set-version: ## Set the version everywhere: VERSION=X.Y.Z
 	@scripts/set-version "$(VERSION)"
