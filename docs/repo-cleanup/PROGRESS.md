@@ -7,8 +7,8 @@
 - **Group 2 security fixes (D-022):** made and committed 2026-12-20; the user checked a search over
   `https`
 - **Released:** v0.4.2 (groups 1 and 2), deployed 2026-12-20; tagged `V0.4.2`
-- **Group 3 deployment fixes (D-023):** made 2026-12-20, not committed or released
-- **Next:** release v0.4.3 (`PROPOSAL.md`, section 13); later, remove the old `db-files` (its own approval)
+- **Group 3 deployment fixes (D-023):** committed 2026-12-20; released as v0.4.3 on 2026-12-20, tagged `V0.4.3`
+- **Next:** group 4 (performance); later, remove the old `db-files` (its own approval)
 - **Commit status:** steps 1 to 7 are on `master` and pushed to GitHub (`209e9d5`); step 8 is committed on
   `repo-cleanup`, not pushed
 
@@ -129,9 +129,12 @@
 | 2026-12-20 | `make deploy` (v0.4.2), with its backup `viewmaster-20261220-102019.sql` | Rolled out; no migrations; 502 for a few seconds, then list (v0.4.2) and login 200 |
 | 2026-12-20 | Group 3: `make check`, `make type-check`, `make test-postgres`, `make build-local` | Pass; 286 passed, no expected failures |
 | 2026-12-20 | Group 3: that image with nginx 1.31.11, the new nginx config and a temporary PostgreSQL | List and login 200; the list page's six static files 200, with hashed names |
+| 2026-12-20 | v0.4.3: checks, `make audit`, `make build`; `kubectl diff` of the four files | Pass; 286 passed; only the changes of section 13 |
+| 2026-12-20 | v0.4.3 applied, with backups `viewmaster-20261220-104952.sql` and `-105114.sql` | Pods ready, no restarts; list, login, static files and a cover 200; postgres logs `role "root" does not exist` for each readiness check |
+| 2026-12-20 | Database check fix: `make check`, `make test`, dry run | Pass; 286 passed, 1 skipped; not tried against a database |
+| 2026-12-20 | Database check fix applied, with backup `viewmaster-20261220-105743.sql` | Pod ready; no errors in the postgres log; list and login 200 |
 
 ## Unverified
-- The group 3 health checks and resource limits: only a client-side dry run until they are applied.
 - The new pod scripts (`exec-into-pod`, `show-pod-log`, `monitor-log`, `delete-pod`) have not been run.
 - Sign-in and editing under `make dev` with your own `dev.env`.
 

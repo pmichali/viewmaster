@@ -72,10 +72,11 @@ spec:
             - containerPort: 5432
               name: postgres
           # Readiness only, so that a slow recovery is never cut off. Over TCP, which the
-          # temporary server of a first start does not open.
+          # temporary server of a first start does not open. The user and database are named,
+          # or postgres logs a FATAL error for each check.
           readinessProbe:
             exec:
-              command: ["pg_isready", "-h", "127.0.0.1"]
+              command: ["sh", "-c", 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
             periodSeconds: 10
           resources:
             requests:

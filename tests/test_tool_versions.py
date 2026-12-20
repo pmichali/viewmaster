@@ -55,3 +55,9 @@ def test_configmaps_set_the_log_level_that_the_app_reads():
     for name in ["viewmaster-configmap.yaml", "viewmaster-configmap-debug.yaml"]:
         text = (PROJECT / "deploy" / name).read_text(encoding="utf-8")
         assert "  DJANGO_LOG_LEVEL:" in text
+
+
+def test_database_check_names_the_user_and_database():
+    """Without them, postgres logs a FATAL error for each check."""
+    deploy = (PROJECT / "deploy/postgres.yaml").read_text(encoding="utf-8")
+    assert '-U "$POSTGRES_USER" -d "$POSTGRES_DB"' in deploy
