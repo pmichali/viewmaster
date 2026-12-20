@@ -17,7 +17,13 @@ from viewmaster.extractors import (
 
 @pytest.mark.parametrize(
     ("text", "expected"),
-    [("117 min", "01:57"), ("45 min", "00:45"), ("0 min", "00:00"), ("N/A", "00:00"), ("", "00:00")],
+    [
+        ("117 min", "01:57"),
+        ("45 min", "00:45"),
+        ("0 min", "00:00"),
+        ("N/A", "00:00"),
+        ("", "00:00"),
+    ],
 )
 def test_extract_time(text, expected):
     assert extract_time(text) == expected
@@ -44,21 +50,31 @@ def test_extract_duration_over_a_day_fails():
 
 @pytest.mark.parametrize(
     ("rated", "expected"),
-    [("PG-13", "PG-13"), ("R", "R"), ("?", "?"), ("Not Rated", "NR"), ("TV-MA", "NR"), ("", "NR")],
+    [
+        ("PG-13", "PG-13"),
+        ("R", "R"),
+        ("?", "?"),
+        ("Not Rated", "NR"),
+        ("TV-MA", "NR"),
+        ("", "NR"),
+    ],
 )
 def test_extract_rating(rated, expected):
     assert extract_rating(rated) == expected
 
 
 @pytest.mark.parametrize(
-    ("year", "expected"), [("1979", 1979), ("2005–2009", 2005), ("N/A", 0), ("?", 0), ("", 0)]
+    ("year", "expected"),
+    [("1979", 1979), ("2005\u20132009", 2005), ("N/A", 0), ("?", 0), ("", 0)],
 )
 def test_extract_year(year, expected):
     assert extract_year(year) == expected
 
 
 def test_filter_genres_translates_and_sorts():
-    genres, msgs = filter_genres("Sci-Fi, Animation, Science Fiction, Music, War, Sport, N/A")
+    genres, msgs = filter_genres(
+        "Sci-Fi, Animation, Science Fiction, Music, War, Sport, N/A"
+    )
     assert genres == "ANIMATED, MILITARY, MISC, MUSICAL, SCI-FI, SCI-FI, SPORTS"
     assert msgs[0].startswith("Provided genres:")
     assert msgs[-1].startswith("Used genres:")
@@ -85,4 +101,7 @@ def test_order_genre_choices_puts_suggestions_first():
     assert choices[:3] == [("HORROR", "horror"), ("SCI-FI", "sci-fi"), ("", "--------")]
     others = choices[3:]
     assert others == sorted(others)
-    assert set(others) == set(CATEGORY_CHOICES) - {("HORROR", "horror"), ("SCI-FI", "sci-fi")}
+    assert set(others) == set(CATEGORY_CHOICES) - {
+        ("HORROR", "horror"),
+        ("SCI-FI", "sci-fi"),
+    }

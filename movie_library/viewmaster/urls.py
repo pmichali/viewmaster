@@ -2,10 +2,17 @@
 
 from django.urls import path
 
-from .views import MovieClearView, MovieCreateUpdateView, MovieDeleteView, MovieFindView
-from .views import MovieFindResultsView, MovieListView, MovieLookupView
+from .views import (
+    MovieClearView,
+    MovieCreateUpdateView,
+    MovieDeleteView,
+    MovieFindResultsView,
+    MovieFindView,
+    MovieListView,
+    MovieLookupView,
+)
 
-app_name = "viewmaster"  # pylint: disable=invalid-name
+app_name = "viewmaster"
 urlpatterns = [
     path("", MovieListView.as_view(), name="movie-list"),
     path("find/", MovieFindView.as_view(), name="movie-find"),

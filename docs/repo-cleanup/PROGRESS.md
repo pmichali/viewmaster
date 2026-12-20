@@ -1,9 +1,10 @@
 # Repository Cleanup - Progress
 
 ## Current State
-- **Last completed checkpoint:** step 4, 2026-12-19
-- **Next:** step 5, on your approval
-- **Commit status:** steps 1 to 4 committed on `repo-cleanup`; `V0.3.5` and `V0.4.0` tagged locally; nothing pushed to Git
+- **Last completed checkpoint:** step 5, 2026-12-19
+- **Next:** step 6, on your approval; then step 7
+- **Commit status:** steps 1 to 4 committed on `repo-cleanup` and pushed to `origin` and `upstream` (GitHub) by the user;
+  step 5 committed, not pushed
 
 ## Done by the user (2026-12-19)
 - `VIEWMASTER_SECRETS_DIR` and `VIEWMASTER_BACKUP_DIR` added to `~/.profile`.
@@ -35,6 +36,13 @@
   read back; 700 movies; the list page works.
 - After deploying: look in nginx's log for new 400 responses (gunicorn's stricter request parsing).
 
+## Notes on step 5
+- Ruff replaces pylint and black (`make check`, `fix`, `format`); pre-commit runs it, and a test checks that the hook
+  and `uv.lock` have the same version. gitleaks hook updated to v8.30.1. Not committed.
+- `ty` 1.4.0 passes (`make type-check`), with `django-stubs` (D-016); pre-commit runs it. Real fixes: `api.py` imports
+  `urllib.parse`; optional types on two view methods. Suppressed: `help_text = None` in `forms.py` (two lines), and the
+  override rule for `views.py` (in `pyproject.toml`).
+
 ## Steps
 | Step | What | Status |
 |---|---|---|
@@ -43,8 +51,9 @@
 | 2 | Scripts, environment variables, backup and local database | Done 2026-12-19; no release |
 | 3 | Unit tests | Done 2026-12-19; no release |
 | 4 | Package updates and removals, and the logout fix | Done 2026-12-19; released as v0.4.0, tagged `V0.4.0` |
-| 5 | Ruff (and `ty`) | To do |
+| 5 | Ruff (and `ty`) | Done 2026-12-19; no release |
 | 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | To do |
+| 7 | GitHub's vulnerability warnings | To do |
 
 ## Checks Last Run
 | Date | Check | Result |
@@ -78,6 +87,10 @@
 | 2026-12-19 | `make deploy`, with its backup | `viewmaster-20261219-210339.sql`, 1.46 MB; rolled out; auditlog `0013`-`0017` applied |
 | 2026-12-19 | Deployed app, through a port-forward: list (v0.4.0, 606 shown), logout form, static file, login page, find page redirects when signed out | Pass; no errors in the app log; nginx only 200 and 302 |
 | 2026-12-19 | Deployed v0.4.0 checked by the user, including logout | OK |
+| 2026-12-19 | Step 5: `make check`, `pre-commit run --all-files` | Pass |
+| 2026-12-19 | Step 5: `make test`, `make test-postgres` | 254 passed, 1 skipped, 13 xfailed (before the last comment wraps); 255 passed, 13 xfailed |
+| 2026-12-19 | Step 5: `make build-local` | Pass |
+| 2026-12-19 | Step 5, with `django-stubs`: `make type-check`, `make check`, `make test-postgres` | Pass; 255 passed, 13 xfailed |
 
 ## Unverified
 - `make db-restore` and `make deploy` (with its backup) have not been run against the cluster.

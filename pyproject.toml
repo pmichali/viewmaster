@@ -19,12 +19,13 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "black>=25.12.0,<26",
-    "pre-commit>=4.5.1",
-    "pylint>=3.3.9,<4",
+    "django-stubs>=6.1.3",
+    "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
 
 [tool.uv]
@@ -33,6 +34,24 @@ package = false
 default-groups = "all"
 # Do not use releases less than 3 days old
 exclude-newer = "P3D"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+# Pyflakes, pycodestyle, isort, bugbear, pyupgrade, simplify, comprehensions, pytest style and Ruff's own.
+select = ["F", "E", "I", "W", "B", "UP", "SIM", "C4", "RUF", "PT"]
+fixable = ["ALL"]
+
+[tool.ruff.lint.isort]
+# The app is imported from movie_library/
+known-first-party = ["movie_library", "viewmaster", "tests"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
@@ -49,3 +68,16 @@ omit = ["*/migrations/*", "movie_library/manage.py", "movie_library/movie_librar
 
 [tool.coverage.report]
 show_missing = true
+
+[tool.ty.environment]
+# The app is imported from movie_library/, tests/ from the top folder
+extra-paths = ["movie_library"]
+
+[tool.ty.src]
+exclude = ["**/migrations/"]
+
+# django-stubs declares template_name and form_class as optional. The views declare the
+# narrower type that they set, so that uses of them check; ty reports that as an override.
+[[tool.ty.overrides]]
+include = ["movie_library/viewmaster/views.py"]
+rules = { incompatible-mutable-override = "ignore" }

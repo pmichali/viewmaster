@@ -1,9 +1,8 @@
 """Handles REST requests to OMDb server."""
 
-import os
 import logging
-
-import urllib
+import os
+import urllib.parse
 
 import requests
 
@@ -25,7 +24,7 @@ class RequestFailed(APIFailure):
     """Indicates a failure to perform request to OMDb."""
 
 
-class RESTClient:  # pylint: disable=too-few-public-methods
+class RESTClient:
     """Communicate with OMDb for movie info."""
 
     def __init__(self, server_base_url: str, handler=requests) -> None:
@@ -42,7 +41,7 @@ class RESTClient:  # pylint: disable=too-few-public-methods
             raise RequestFailed(f"time-out on GET request to {endpoint}") from err
         except requests.exceptions.ConnectionError as cerr:
             raise RequestFailed(
-                f"connection error on POST request to {endpoint}: {str(cerr)}"
+                f"connection error on POST request to {endpoint}: {cerr!s}"
             ) from cerr
         if r.status_code == requests.codes.ok:
             response = r.json()

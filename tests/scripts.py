@@ -1,7 +1,7 @@
 """Running the shell scripts in the tests, with stand-ins for kubectl and docker.
 
-The stand-ins come first in PATH, so a script under test cannot reach the cluster or Docker
-unless a test puts the real one in their place.
+The stand-ins come first in PATH, so a script under test cannot reach the cluster or
+Docker unless a test puts the real one in their place.
 """
 
 import os
@@ -43,7 +43,7 @@ class Bin:
             write_exe(folder / name, REFUSE)
 
     def add(self, name, body):
-        """A stand-in that records its call, then runs this shell code (in its folder)."""
+        """A stand-in that records its call, then runs this code (in its folder)."""
         write_exe(
             self.dir / name,
             '#!/usr/bin/env bash\ncd "$(dirname "$0")"\n'
@@ -60,10 +60,20 @@ class Bin:
 
 
 def run(command, bin_, env=None, input=None, cwd=ROOT):
-    """Run a script (path or list) with only these variables, and the stand-ins first in PATH."""
+    """Run a script (path or list) with only these variables and the stand-ins."""
     full_env = {"PATH": f"{bin_.dir}:{os.environ['PATH']}", "HOME": str(bin_.dir)}
     full_env.update(env or {})
-    args = [str(command)] if isinstance(command, (str, Path)) else [str(c) for c in command]
+    args = (
+        [str(command)]
+        if isinstance(command, (str, Path))
+        else [str(c) for c in command]
+    )
     return subprocess.run(
-        args, env=full_env, input=input, capture_output=True, text=True, cwd=cwd, timeout=60
+        args,
+        env=full_env,
+        input=input,
+        capture_output=True,
+        text=True,
+        cwd=cwd,
+        timeout=60,
     )

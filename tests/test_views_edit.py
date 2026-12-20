@@ -6,7 +6,14 @@ from decimal import Decimal
 import pytest
 import requests
 
-from tests.helpers import ALIEN, FakeResponse, files_in, make_imdb, make_movie, with_cover
+from tests.helpers import (
+    ALIEN,
+    FakeResponse,
+    files_in,
+    make_imdb,
+    make_movie,
+    with_cover,
+)
 from viewmaster.models import ImdbInfo, Movie
 
 pytestmark = pytest.mark.django_db
@@ -63,7 +70,9 @@ def post(client, pk=0, imdb=NO_IMDB, **changes):
 
 
 def test_add_page_without_imdb_info(user_client, web):
-    response = user_client.get("/create_update/0/", {"title": "Alien", "movie_id": "unknown"})
+    response = user_client.get(
+        "/create_update/0/", {"title": "Alien", "movie_id": "unknown"}
+    )
     assert response.status_code == 200
     assert response.context["movie"] is None
     assert response.context["info"] is None
@@ -81,9 +90,15 @@ def test_add_page_without_any_values(user_client):
 
 def test_add_page_looks_up_imdb_info(user_client, web):
     web.omdb(ALIEN)
-    response = user_client.get("/create_update/0/", {"title": "alien", "movie_id": "tt0078748"})
+    response = user_client.get(
+        "/create_update/0/", {"title": "alien", "movie_id": "tt0078748"}
+    )
     initial = response.context["form"].initial
-    assert (initial["title"], initial["release"], initial["rating"]) == ("Alien", 1979, "R")
+    assert (initial["title"], initial["release"], initial["rating"]) == (
+        "Alien",
+        1979,
+        "R",
+    )
     assert initial["duration"] == datetime.time(1, 57)
     choices = response.context["form"].fields["category"].choices
     assert choices[:3] == [("HORROR", "horror"), ("SCI-FI", "sci-fi"), ("", "--------")]
@@ -102,7 +117,9 @@ def test_add_page_uses_stored_imdb_info(user_client, web):
 
 def test_add_page_when_the_lookup_fails(user_client, web):
     web.add("omdbapi.com", raises=requests.exceptions.ConnectionError("down"))
-    response = user_client.get("/create_update/0/", {"title": "Alien", "movie_id": "tt0078748"})
+    response = user_client.get(
+        "/create_update/0/", {"title": "Alien", "movie_id": "tt0078748"}
+    )
     assert response.context["info"] is None
     assert response.context["form"].initial["title"] == "Alien"
 
@@ -126,7 +143,9 @@ def test_edit_page_without_imdb_info(user_client):
     assert response.context["form"].fields["category"].choices[0] == ("", "--------")
 
 
-@pytest.mark.xfail(raises=Movie.DoesNotExist, reason="Future Work: an unknown movie is a server error")
+@pytest.mark.xfail(
+    raises=Movie.DoesNotExist, reason="Future Work: an unknown movie is a server error"
+)
 @pytest.mark.parametrize("url", ["/create_update/99/", "/99/delete/", "/99/clear/"])
 def test_unknown_movie_is_not_found(user_client, url):
     assert user_client.get(url).status_code == 404
@@ -144,7 +163,11 @@ def test_add_a_movie_without_imdb_info(user_client, web):
     assert response.status_code == 302
     assert response.url == "/"
     movie = Movie.objects.get()
-    assert (movie.title, movie.cost, movie.imdb_info) == ("Alien", Decimal("9.99"), None)
+    assert (movie.title, movie.cost, movie.imdb_info) == (
+        "Alien",
+        Decimal("9.99"),
+        None,
+    )
     assert ImdbInfo.objects.count() == 0
     assert web.calls == []
 
@@ -155,7 +178,12 @@ def test_add_a_movie_with_new_imdb_info(user_client, web, media_root):
     assert response.status_code == 302
     movie = Movie.objects.get()
     info = movie.imdb_info
-    assert (info.identifier, info.directors, info.genres) == ("tt0078748", "Ridley Scott", "HORROR, SCI-FI")
+    assert info is not None
+    assert (info.identifier, info.directors, info.genres) == (
+        "tt0078748",
+        "Ridley Scott",
+        "HORROR, SCI-FI",
+    )
     assert info.cover_file.name == "covers/tt0078748.jpg"
     assert (media_root / "covers" / "tt0078748.jpg").read_bytes() == b"jpeg"
 
@@ -164,17 +192,22 @@ def test_add_a_movie_whose_cover_cannot_be_read(user_client, web):
     web.add("img.example", FakeResponse(500))
     post(user_client, imdb=ALIEN_IMDB)
     info = Movie.objects.get().imdb_info
+    assert info is not None
     assert info.cover_url == "https://img.example/alien.jpg"
     assert not info.cover_file
 
 
 def test_cover_url_that_is_not_a_url_is_cleared(user_client, web):
     post(user_client, imdb={**ALIEN_IMDB, "cover_url": "N/A"})
-    assert Movie.objects.get().imdb_info.cover_url == ""
+    info = Movie.objects.get().imdb_info
+    assert info is not None
+    assert info.cover_url == ""
     assert web.calls == []
 
 
-def test_add_a_movie_with_stored_imdb_info_fetches_a_missing_cover(user_client, web, media_root):
+def test_add_a_movie_with_stored_imdb_info_fetches_a_missing_cover(
+    user_client, web, media_root
+):
     info = make_imdb()
     web.add("img.example", FakeResponse(content=b"jpeg"))
     post(user_client, imdb=ALIEN_IMDB, title="Alien (4K)", format="4K")
@@ -193,8 +226,12 @@ def test_add_a_movie_with_stored_imdb_info_and_cover(user_client, web, media_roo
 
 @pytest.mark.parametrize(
     ("changes", "field"),
-    [({"release": "1800"}, "release"), ({"cost": "-5"}, "cost"), ({"title": ""}, "title"),
-     ({"category": "NOIR"}, "category")],
+    [
+        ({"release": "1800"}, "release"),
+        ({"cost": "-5"}, "cost"),
+        ({"title": ""}, "title"),
+        ({"category": "NOIR"}, "category"),
+    ],
 )
 def test_invalid_movie_is_not_saved(user_client, web, changes, field):
     response = post(user_client, imdb=ALIEN_IMDB, **changes)
@@ -216,10 +253,16 @@ def test_edit_a_movie(user_client, media_root):
     info = make_imdb()
     with_cover(info, media_root)
     movie = make_movie(imdb_info=info)
-    response = post(user_client, movie.id, imdb=ALIEN_IMDB, title="Alien (Director's Cut)", bad="on")
+    response = post(
+        user_client, movie.id, imdb=ALIEN_IMDB, title="Alien (Director's Cut)", bad="on"
+    )
     assert response.url == "/"
     movie.refresh_from_db()
-    assert (movie.title, movie.bad, movie.imdb_info) == ("Alien (Director's Cut)", True, info)
+    assert (movie.title, movie.bad, movie.imdb_info) == (
+        "Alien (Director's Cut)",
+        True,
+        info,
+    )
     assert Movie.objects.count() == 1
 
 
@@ -248,14 +291,16 @@ def test_save_and_clear_goes_to_the_clear_page(user_client, media_root):
     info = make_imdb()
     with_cover(info, media_root)
     movie = make_movie(imdb_info=info)
-    response = post(user_client, movie.id, imdb=ALIEN_IMDB, title="Alien!", save_and_clear="")
+    response = post(
+        user_client, movie.id, imdb=ALIEN_IMDB, title="Alien!", save_and_clear=""
+    )
     assert response.url == f"/{movie.id}/clear/"
     movie.refresh_from_db()
     assert movie.title == "Alien!"
 
 
 @pytest.mark.xfail(
-    reason="Future Work: Clear IMDB Info clears it at once; the clear page then changes nothing"
+    reason="Future Work: Clear IMDB Info clears at once; the clear page changes nothing"
 )
 def test_save_and_clear_waits_for_the_clear_page(user_client, media_root):
     info = make_imdb()
@@ -266,7 +311,9 @@ def test_save_and_clear_waits_for_the_clear_page(user_client, media_root):
     assert movie.imdb_info == info
 
 
-@pytest.mark.xfail(raises=ValueError, reason="Future Work: IMDB info without a cover file")
+@pytest.mark.xfail(
+    raises=ValueError, reason="Future Work: IMDB info without a cover file"
+)
 def test_edit_that_drops_imdb_info_without_a_cover(user_client):
     movie = make_movie(imdb_info=make_imdb())
     post(user_client, movie.id)
@@ -279,7 +326,9 @@ def test_edit_that_drops_imdb_info_without_a_cover(user_client):
 def test_lookup_of_a_movie_without_imdb_info_finds_it(user_client):
     movie = make_movie("Alien & Aliens")
     response = user_client.get(f"/{movie.id}/lookup/")
-    assert response.url == f"/find_results/?title=Alien+%26+Aliens&identifier={movie.id}"
+    assert (
+        response.url == f"/find_results/?title=Alien+%26+Aliens&identifier={movie.id}"
+    )
 
 
 def test_lookup_of_a_movie_with_unknown_imdb_id_finds_it(user_client):
@@ -335,7 +384,9 @@ def test_delete_keeps_shared_imdb_info(user_client, media_root):
     assert ImdbInfo.objects.count() == 1
 
 
-@pytest.mark.xfail(raises=ValueError, reason="Future Work: IMDB info without a cover file")
+@pytest.mark.xfail(
+    raises=ValueError, reason="Future Work: IMDB info without a cover file"
+)
 def test_delete_a_movie_whose_imdb_info_has_no_cover(user_client):
     movie = make_movie(imdb_info=make_imdb())
     assert user_client.post(f"/{movie.id}/delete/").status_code == 302

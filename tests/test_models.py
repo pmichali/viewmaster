@@ -7,7 +7,14 @@ import requests
 from auditlog.models import LogEntry
 from django.urls import NoReverseMatch
 
-from tests.helpers import ALIEN, FakeResponse, files_in, make_imdb, make_movie, with_cover
+from tests.helpers import (
+    ALIEN,
+    FakeResponse,
+    files_in,
+    make_imdb,
+    make_movie,
+    with_cover,
+)
 from viewmaster.models import ImdbInfo, Movie, get_ext
 
 pytestmark = pytest.mark.django_db
@@ -43,7 +50,11 @@ def test_get_missing_info_looks_it_up_without_saving(web):
     info = ImdbInfo.get("tt0078748", lookup=True)
     assert info.pk is None
     assert ImdbInfo.objects.count() == 0
-    assert (info.title_name, info.release_date, info.mpaa_rating) == ("Alien", 1979, "R")
+    assert (info.title_name, info.release_date, info.mpaa_rating) == (
+        "Alien",
+        1979,
+        "R",
+    )
     assert info.run_time == datetime.time(1, 57)
     assert info.genres == "HORROR, SCI-FI"
     assert (info.plot, info.actors, info.directors) == (
@@ -132,7 +143,9 @@ def test_remove_unused_info_whose_cover_file_is_gone(media_root):
     assert ImdbInfo.objects.count() == 0
 
 
-@pytest.mark.xfail(raises=ValueError, reason="Future Work: info without a cover file is not removed")
+@pytest.mark.xfail(
+    raises=ValueError, reason="Future Work: info without a cover file is not removed"
+)
 def test_remove_unused_info_without_a_cover_file():
     info = make_imdb()
     ImdbInfo.remove_unused(info.id)
@@ -163,7 +176,7 @@ def test_duration_str(run_time, shown):
 
 
 def test_midnight_duration_is_shown():
-    """00:00, which extract_duration gives for "N/A", is shown as such: only None is "?"."""
+    """00:00, which extract_duration gives for "N/A", is shown as such, not as "?"."""
     assert Movie(duration=datetime.time(0, 0)).duration_str == "0h 0m"
 
 
@@ -192,7 +205,9 @@ def test_movie_str_without_imdb_info():
 # Movie
 
 
-@pytest.mark.parametrize(("title", "order"), [("alien", "A"), ("2001", "#"), ("Zulu", "Z")])
+@pytest.mark.parametrize(
+    ("title", "order"), [("alien", "A"), ("2001", "#"), ("Zulu", "Z")]
+)
 def test_alpha_order(title, order):
     assert Movie(title=title).alpha_order == order
 
@@ -207,7 +222,7 @@ def test_other_orders():
 
 @pytest.mark.xfail(
     raises=NoReverseMatch,
-    reason="Future Work: it names the URL movie-update, which does not exist (admin's View on site)",
+    reason="Future Work: it names the missing URL movie-update (admin's View on site)",
 )
 def test_get_absolute_url():
     movie = make_movie()

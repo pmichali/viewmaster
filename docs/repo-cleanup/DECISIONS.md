@@ -67,3 +67,12 @@ Decisions are recorded here once you approve them.
 - **Decision:** The ignored `STATICFILES_STORAGE` setting is not replaced by `STORAGES` in this work; it stays in Future
   Work (D-003).
 - **Approval:** User, 2026-12-19.
+
+## D-016 django-stubs is added for ty
+- **Decision:** `django-stubs` in the `dev` group (not in the image), so that `ty` knows Django's attributes.
+- **Why:** It reduced the findings from 71 to 27, so far less has to be suppressed.
+- **Approval:** User, 2026-12-19.
+
+## D-017 GitHub's vulnerability warnings are a task of this work
+- **Decision:** Step 7 (`PROPOSAL.md`, section 10).
+- **Approval:** User, 2026-12-19.

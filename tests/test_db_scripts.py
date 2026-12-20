@@ -1,7 +1,8 @@
 """db-backup and db-restore.
 
-Most tests use a stand-in kubectl that answers as the database pod would; they check what the
-scripts decide. The test marked "postgres" runs the SQL in the container of make test-postgres.
+Most tests use a stand-in kubectl that answers as the database pod would; they check
+what the scripts decide. The test marked "postgres" runs the SQL in the container of
+make test-postgres.
 """
 
 import os
@@ -16,8 +17,9 @@ from tests.scripts import DUMP, SCRIPTS, Bin, run
 
 DAY = 24 * 60 * 60
 
-# Answers as the pod would. Files in its folder change that: "dump" is what pg_dump writes,
-# and "load_fails" makes loading a backup fail. Input sent to psql is added to the file "sql".
+# Answers as the pod would. Files in its folder change that: "dump" is what pg_dump
+# writes, and "load_fails" makes loading a backup fail. Input sent to psql is added to
+# the file "sql".
 FAKE_POD = r"""
 [[ "$*" != *"exec --stdin"* ]] || { input=$(cat); printf '%s\n' "$input" >>sql; }
 case "$*" in
@@ -51,7 +53,11 @@ def backups(tmp_path):
 
 
 def backup(bin_, kubectl, backups):
-    return run(SCRIPTS / "db-backup", bin_, env={"KUBECTL": str(kubectl), "BACKUP_DIR": str(backups)})
+    return run(
+        SCRIPTS / "db-backup",
+        bin_,
+        env={"KUBECTL": str(kubectl), "BACKUP_DIR": str(backups)},
+    )
 
 
 def restore(bin_, kubectl, backups, file, answer="yes\n", start=None):
@@ -104,7 +110,9 @@ def test_backup_deletes_only_its_own_old_backups(bin_, kubectl, backups):
     assert f"Deleted old backup: {old}" in result.stdout
 
 
-@pytest.mark.parametrize("dump", ["", DUMP.replace("dump complete", "dump"), "not a dump\n"])
+@pytest.mark.parametrize(
+    "dump", ["", DUMP.replace("dump complete", "dump"), "not a dump\n"]
+)
 def test_incomplete_backup_is_not_kept(bin_, kubectl, backups, dump):
     bin_.file("dump", dump)
     backups.mkdir()
@@ -143,16 +151,27 @@ def test_restore(bin_, kubectl, backups, good_backup):
     assert result.returncode == 0, result.stderr
     assert "Restored: 700 movies." in result.stdout
     # Without the commands run in the database pod, which may take more than one line.
-    calls = [c for c in bin_.calls() if c.startswith("kubectl ") and not c.startswith("kubectl exec")]
+    calls = [
+        c
+        for c in bin_.calls()
+        if c.startswith("kubectl ") and not c.startswith("kubectl exec")
+    ]
     assert calls == [
-        "kubectl get deployment viewmaster --namespace viewmaster -o jsonpath={.spec.replicas}",
+        "kubectl get deployment viewmaster --namespace viewmaster "
+        "-o jsonpath={.spec.replicas}",
         "kubectl scale deployment/viewmaster --namespace viewmaster --replicas=0",
-        "kubectl wait pod --namespace viewmaster --selector app=viewmaster,tier=app --for=delete --timeout=120s",
+        "kubectl wait pod --namespace viewmaster "
+        "--selector app=viewmaster,tier=app --for=delete --timeout=120s",
         "kubectl scale deployment/viewmaster --namespace viewmaster --replicas=1",
-        "kubectl rollout status deployment/viewmaster --namespace viewmaster --timeout=5m",
+        "kubectl rollout status deployment/viewmaster "
+        "--namespace viewmaster --timeout=5m",
     ]
     sql = (bin_.dir / "sql").read_text()
-    assert sql.index("CREATE DATABASE") < sql.index("dump complete") < sql.index("ALTER DATABASE")
+    assert (
+        sql.index("CREATE DATABASE")
+        < sql.index("dump complete")
+        < sql.index("ALTER DATABASE")
+    )
 
 
 def test_restore_with_a_relative_path(bin_, kubectl, backups, good_backup):
@@ -185,7 +204,10 @@ def test_restore_that_cannot_load_leaves_the_app(bin_, kubectl, backups, good_ba
     bin_.file("load_fails")
     result = restore(bin_, kubectl, backups, good_backup)
     assert result.returncode == 1
-    assert "Could not load the backup. The database and the app were left as they were." in result.stderr
+    assert (
+        "Could not load the backup. The database and the app were left as they were."
+        in result.stderr
+    )
     assert not any("scale" in c for c in bin_.calls())
     sql = (bin_.dir / "sql").read_text()
     assert sql.rstrip().endswith('DROP DATABASE IF EXISTS :"other" WITH (FORCE);')
@@ -228,7 +250,8 @@ def test_restore_checks_start(bin_, kubectl, backups, good_backup):
 
 # The same, on PostgreSQL
 
-# Passes kubectl exec on to the container; other commands do nothing, as if the app scaled.
+# Passes kubectl exec on to the container; other commands do nothing, as if the app
+# scaled.
 POD_IN_CONTAINER = r"""
 if [[ $1 == exec ]]; then
     flags=()
@@ -244,9 +267,24 @@ fi
 
 def psql(sql, database="viewmaster"):
     result = subprocess.run(
-        ["docker", "exec", "--interactive", os.environ["TEST_POSTGRES_CONTAINER"], "psql", "-X", "-q",
-         "-tA", "-v", "ON_ERROR_STOP=1", "--username=viewmaster", f"--dbname={database}"],
-        input=sql, capture_output=True, text=True, check=True,
+        [
+            "docker",
+            "exec",
+            "--interactive",
+            os.environ["TEST_POSTGRES_CONTAINER"],
+            "psql",
+            "-X",
+            "-q",
+            "-tA",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "--username=viewmaster",
+            f"--dbname={database}",
+        ],
+        input=sql,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     return result.stdout.strip()
 
@@ -261,9 +299,11 @@ def test_backup_and_restore_on_postgres(tmp_path, backups):
         "BACKUP_DIR": str(backups),
         "TEST_POSTGRES_CONTAINER": os.environ["TEST_POSTGRES_CONTAINER"],
     }
-    psql("DROP TABLE IF EXISTS viewmaster_movie;"
-         "CREATE TABLE viewmaster_movie (id integer, title text);"
-         "INSERT INTO viewmaster_movie VALUES (1, 'Alien'), (2, 'Heat');")
+    psql(
+        "DROP TABLE IF EXISTS viewmaster_movie;"
+        "CREATE TABLE viewmaster_movie (id integer, title text);"
+        "INSERT INTO viewmaster_movie VALUES (1, 'Alien'), (2, 'Heat');"
+    )
     try:
         result = run(SCRIPTS / "db-backup", bin_, env=env)
         assert result.returncode == 0, result.stderr
@@ -273,18 +313,30 @@ def test_backup_and_restore_on_postgres(tmp_path, backups):
         result = run([SCRIPTS / "db-restore", dump], bin_, env=env, input="yes\n")
         assert result.returncode == 0, result.stderr
         assert "Restored: 2 movies." in result.stdout
-        assert psql("SELECT string_agg(title, ',' ORDER BY id) FROM viewmaster_movie;") == "Alien,Heat"
-        assert psql("SELECT count(*) FROM viewmaster_movie;", "viewmaster_previous") == "3"
+        assert (
+            psql("SELECT string_agg(title, ',' ORDER BY id) FROM viewmaster_movie;")
+            == "Alien,Heat"
+        )
+        assert (
+            psql("SELECT count(*) FROM viewmaster_movie;", "viewmaster_previous") == "3"
+        )
 
         # A backup that fails part way leaves the database as it was.
         broken = tmp_path / "broken.sql"
-        broken.write_text(DUMP.replace("CREATE TABLE public.viewmaster_movie (id integer);", "BAD SQL;"))
+        broken.write_text(
+            DUMP.replace(
+                "CREATE TABLE public.viewmaster_movie (id integer);", "BAD SQL;"
+            )
+        )
         result = run([SCRIPTS / "db-restore", broken], bin_, env=env, input="yes\n")
         assert result.returncode == 1
         assert "Could not load the backup" in result.stderr
         assert psql("SELECT count(*) FROM viewmaster_movie;") == "2"
-        databases = psql("SELECT string_agg(datname, ',' ORDER BY datname) FROM pg_database;", "postgres")
+        databases = psql(
+            "SELECT string_agg(datname, ',' ORDER BY datname) FROM pg_database;",
+            "postgres",
+        )
         assert "viewmaster_restore" not in databases
     finally:
-        psql('DROP DATABASE IF EXISTS viewmaster_previous;', "postgres")
+        psql("DROP DATABASE IF EXISTS viewmaster_previous;", "postgres")
         psql("DROP TABLE IF EXISTS viewmaster_movie;")

@@ -7,7 +7,6 @@ from django.utils.safestring import mark_safe
 
 from movie_library.settings import MEDIA_URL, STATIC_URL
 
-
 register = template.Library()
 
 logger = logging.getLogger(__name__)

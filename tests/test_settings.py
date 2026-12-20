@@ -1,13 +1,26 @@
-"""The app's settings, which come from the environment (the cluster's Secret, or dev.env)."""
+"""The app's settings, from the environment (the cluster's Secret, or dev.env)."""
 
 import runpy
 from pathlib import Path
 
 import pytest
 
-SETTINGS = Path(__file__).parent.parent / "movie_library" / "movie_library" / "settings.py"
-VARIABLES = ("SECRET_KEY", "DEBUG", "ALLOWED_HOSTS", "PUBLIC_DOMAIN", "HOSTNAME", "DB_HOST",
-             "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "TEST_LOG_ROOT", "DJANGO_LOG_LEVEL")
+SETTINGS = (
+    Path(__file__).parent.parent / "movie_library" / "movie_library" / "settings.py"
+)
+VARIABLES = (
+    "SECRET_KEY",
+    "DEBUG",
+    "ALLOWED_HOSTS",
+    "PUBLIC_DOMAIN",
+    "HOSTNAME",
+    "DB_HOST",
+    "POSTGRES_DB",
+    "POSTGRES_USER",
+    "POSTGRES_PASSWORD",
+    "TEST_LOG_ROOT",
+    "DJANGO_LOG_LEVEL",
+)
 
 
 def load(monkeypatch, **env):
@@ -26,7 +39,10 @@ def test_defaults(monkeypatch):
     assert settings["CSRF_TRUSTED_ORIGINS"] == ["https://missing-domain-name"]
     assert settings["STATIC_ROOT"].endswith("/public/static")
     assert settings["MEDIA_ROOT"].endswith("/public/media")
-    assert settings["LOGGING"]["handlers"]["file"]["filename"] == "/var/log//viewmaster.log"
+    assert (
+        settings["LOGGING"]["handlers"]["file"]["filename"]
+        == "/var/log//viewmaster.log"
+    )
     assert settings["LOGGING"]["loggers"]["viewmaster"]["level"] == "INFO"
 
 
@@ -48,8 +64,16 @@ def test_values_from_the_environment(monkeypatch):
     assert settings["ALLOWED_HOSTS"] == ["a.example", "b.example"]
     assert settings["CSRF_TRUSTED_ORIGINS"] == ["https://movies.example"]
     db = settings["DATABASES"]["default"]
-    assert (db["HOST"], db["NAME"], db["USER"], db["PASSWORD"]) == ("db", "viewmaster", "user", "pw")
-    assert settings["LOGGING"]["handlers"]["file"]["filename"] == "/tmp/logs/viewmaster.log"
+    assert (db["HOST"], db["NAME"], db["USER"], db["PASSWORD"]) == (
+        "db",
+        "viewmaster",
+        "user",
+        "pw",
+    )
+    assert (
+        settings["LOGGING"]["handlers"]["file"]["filename"]
+        == "/tmp/logs/viewmaster.log"
+    )
     assert settings["LOGGING"]["loggers"]["viewmaster"]["level"] == "DEBUG"
 
 
@@ -65,7 +89,9 @@ def test_folders_in_the_pod(monkeypatch):
     assert settings["MEDIA_ROOT"] == "/vol/web/media"
 
 
-@pytest.mark.xfail(reason="Future Work: STATICFILES_STORAGE was removed in Django 5.1; STORAGES replaces it")
+@pytest.mark.xfail(
+    reason="Future Work: Django 5.1 removed STATICFILES_STORAGE; STORAGES replaces it"
+)
 def test_static_files_are_compressed_by_whitenoise(settings):
     backend = settings.STORAGES["staticfiles"]["BACKEND"]
     assert backend == "whitenoise.storage.CompressedManifestStaticFilesStorage"

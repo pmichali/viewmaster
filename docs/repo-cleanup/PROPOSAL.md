@@ -169,6 +169,14 @@ the app by hand, and take a backup first using the steps in `README.txt`.
 The work is on the `repo-cleanup` branch, made from `master`. Step 4 of the
 backups work (check the Longhorn backups after Sunday 2026-12-20 23:00 UTC) is separate and still open.
 
+## 10. GitHub's vulnerability warnings (added 2026-12-19, step 7)
+GitHub (`upstream`) warns about vulnerable packages. The alerts have not been read. A likely cause is that `master` there
+still has the old `pyproject.toml`; `repo-cleanup` has newer packages and `uv.lock`.
+
+1. Read the alerts (the repository's Security tab).
+2. Merge `repo-cleanup` into `master` and push, then see which alerts remain.
+3. Update or dismiss the rest, each with its reason.
+
 ## Future Work
 Seen while reading the code. Not part of this work; the code has not been run to confirm them.
 

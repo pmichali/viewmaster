@@ -24,10 +24,8 @@ need_secrets = @test -n "$(SECRETS_DIR)" || { echo "VIEWMASTER_SECRETS_DIR is no
 # VIEWMASTER_BACKUP_DIR is for database dumps. The scripts get it as BACKUP_DIR, and check it.
 BACKUPS = BACKUP_DIR="$(VIEWMASTER_BACKUP_DIR)"
 
-CODE := movie_library/viewmaster
-
 .DEFAULT_GOAL := help
-.PHONY: help sync check format test test-postgres coverage set-version tag build-local build secrets diff deploy dev dev-copy db-backup db-restore clean
+.PHONY: help sync check fix format type-check test test-postgres coverage set-version tag build-local build secrets diff deploy dev dev-copy db-backup db-restore clean
 
 help: ## Show this help
 	@echo "Usage: make [target]"
@@ -36,12 +34,18 @@ help: ## Show this help
 sync: ## Install/update dependencies using uv
 	uv sync
 
-check: ## Run pylint, and check the formatting with black
-	cd movie_library && uv run pylint viewmaster --ignore migrations --disable=no-member
-	uv run black --check $(CODE)
+check: ## Run the Ruff linter, and check the formatting [ARGS=...]
+	uv run ruff check $(ARGS) .
+	uv run ruff format --check .
 
-format: ## Reformat files with black
-	uv run black $(CODE)
+fix: ## Fix what Ruff can fix automatically
+	uv run ruff check --fix $(ARGS) .
+
+format: ## Reformat files with Ruff
+	uv run ruff format $(ARGS) .
+
+type-check: ## Run the ty type checker
+	uv run ty check $(ARGS)
 
 test: ## Run the tests (SQLite; no cluster, no Docker) [ARGS=...]
 	uv run pytest $(ARGS)

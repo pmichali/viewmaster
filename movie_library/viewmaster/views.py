@@ -1,9 +1,10 @@
 """Views for the app."""
 
 import logging
+from typing import ClassVar
 
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Count, Avg
+from django.db.models import Avg, Count
 from django.db.models.functions import Lower
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
@@ -14,17 +15,21 @@ from django.views.generic import ListView
 from django.views.generic.detail import SingleObjectTemplateResponseMixin
 from django.views.generic.edit import (
     DeleteView,
-    UpdateView,
     ModelFormMixin,
     ProcessFormView,
+    UpdateView,
 )
 
 from .api import search_movies
 from .extractors import order_genre_choices
+from .forms import (
+    MovieClearForm,
+    MovieCreateEditForm,
+    MovieFindForm,
+    MovieImdbCreateEditForm,
+    MovieListForm,
+)
 from .models import ImdbInfo, Movie
-from .forms import MovieClearForm, MovieCreateEditForm, MovieImdbCreateEditForm
-from .forms import MovieFindForm, MovieListForm
-
 
 logger = logging.getLogger(__name__)
 
@@ -32,8 +37,8 @@ logger = logging.getLogger(__name__)
 class MovieListView(ListView):
     """View for display of movies in a variety of orderings."""
 
-    template_name = "viewmaster/movie_list.html"
-    form_class = MovieListForm
+    template_name: str = "viewmaster/movie_list.html"
+    form_class: type[MovieListForm] = MovieListForm
 
     context_object_name = "movies"
 
@@ -135,7 +140,7 @@ class MovieListView(ListView):
             .order_by("format")
         )
 
-        movies = Movie.objects.select_related('imdb_info')
+        movies = Movie.objects.select_related("imdb_info")
         if not show_ld:
             movies = movies.exclude(format="LD")
         if mode == "alpha":
@@ -178,9 +183,9 @@ class MovieListView(ListView):
 class MovieFindView(LoginRequiredMixin, View):
     """View for finding movie info to create a movie."""
 
-    template_name = "viewmaster/find_movie.html"
-    form_class = MovieFindForm
-    initial = {"partial_title": ""}
+    template_name: str = "viewmaster/find_movie.html"
+    form_class: type[MovieFindForm] = MovieFindForm
+    initial: ClassVar = {"partial_title": ""}
 
     def get(self, request, *args, **kwargs):
         """Handle request to find movies."""
@@ -194,7 +199,7 @@ class MovieFindView(LoginRequiredMixin, View):
 class MovieFindResultsView(LoginRequiredMixin, View):
     """Show prospective movies, based on the title provided."""
 
-    template_name = "viewmaster/find_results.html"
+    template_name: str = "viewmaster/find_results.html"
 
     def get(self, request, *args, **kwargs):
         """Show candidate movies from OMDBb for an edit request."""
@@ -235,12 +240,12 @@ class MovieCreateUpdateView(
     SingleObjectTemplateResponseMixin,
     ModelFormMixin,
     ProcessFormView,
-):  # pylint: disable=too-many-ancestors
+):
     """View for creating a new movie entry."""
 
     model = Movie
-    template_name = "viewmaster/create_update_movie.html"
-    form_class = MovieCreateEditForm
+    template_name: str = "viewmaster/create_update_movie.html"
+    form_class: type[MovieCreateEditForm] = MovieCreateEditForm
     success_url = reverse_lazy("viewmaster:movie-list")
 
     def get_movie_changes(self, request):
@@ -260,20 +265,20 @@ class MovieCreateUpdateView(
             for k, v in request.POST.items()
             if k in MovieImdbCreateEditForm.base_fields
         }
-        if imdb_changes.get("cover_url"):
-            if not imdb_changes["cover_url"].startswith("http"):
-                logger.warning(
-                    "Had cover URL that was not valid (%s) - clearing",
-                    imdb_changes["cover_url"],
-                )
-                imdb_changes["cover_url"] = ""
+        cover_url = imdb_changes.get("cover_url")
+        if cover_url and not cover_url.startswith("http"):
+            logger.warning(
+                "Had cover URL that was not valid (%s) - clearing", cover_url
+            )
+            imdb_changes["cover_url"] = ""
         logger.debug("IMDB request: %s", imdb_changes)
         return imdb_changes
 
     def post(self, request, *args, **kwargs):
         """Create/update a movie."""
         logger.debug(
-            "Create/Update POST: POSTARGS %s, GETARGS %s, ARGS %s, KWARGS %s, SESSIION %s",
+            "Create/Update POST: POSTARGS %s, GETARGS %s, ARGS %s, KWARGS %s, "
+            "SESSIION %s",
             request.POST.dict(),
             request.GET.dict(),
             args,
@@ -339,7 +344,7 @@ class MovieCreateUpdateView(
             saved_movie.save()
             ImdbInfo.remove_unused(previous_imdb_id)
             logger.info("Save completed")
-            return HttpResponseRedirect(self.success_url)
+            return HttpResponseRedirect(str(self.success_url))
         logging.error("Movie form failed validation")
         return render(
             request,
@@ -351,7 +356,7 @@ class MovieCreateUpdateView(
             },
         )
 
-    def get_movie_info(self, movie_id: str) -> ImdbInfo:
+    def get_movie_info(self, movie_id: str) -> ImdbInfo | None:
         """Get/lookup IMDB info if ID provided."""
         if movie_id == "unknown":
             return None
@@ -359,7 +364,9 @@ class MovieCreateUpdateView(
         logger.debug("Have %s", imdb_info)
         return imdb_info
 
-    def prepare_forms(self, movie: Movie, imdb_info: ImdbInfo, entered_title: str):
+    def prepare_forms(
+        self, movie: Movie | None, imdb_info: ImdbInfo | None, entered_title: str
+    ):
         """Setup initial values and overrides."""
         initial = {}
         overridden = {}
@@ -420,7 +427,7 @@ class MovieCreateUpdateView(
         )
 
         movie = Movie.objects.get(pk=identifier) if identifier else None
-        self.object = movie  # pylint: disable=attribute-defined-outside-init
+        self.object = movie
         imdb_info = self.get_movie_info(movie_id)
         form, imdb_form, overridden = self.prepare_forms(movie, imdb_info, title)
         return render(
@@ -438,21 +445,15 @@ class MovieCreateUpdateView(
 
 def no_imdb_id(movie):
     """Indicates whether movie does not have an IMDB ID."""
-    if not movie.imdb_info:
-        return True
-    if movie.imdb_info.identifier == "unknown":
-        return True
-    return False
+    return not movie.imdb_info or movie.imdb_info.identifier == "unknown"
 
 
-class MovieLookupView(
-    LoginRequiredMixin, UpdateView
-):  # pylint: disable=too-many-ancestors
+class MovieLookupView(LoginRequiredMixin, UpdateView):
     """Show prospective movies, based on the title and release date provided."""
 
     model = Movie
-    template_name = "viewmaster/create_update_movie.html"
-    form_class = MovieCreateEditForm
+    template_name: str = "viewmaster/create_update_movie.html"
+    form_class: type[MovieCreateEditForm] = MovieCreateEditForm
     success_url = reverse_lazy("viewmaster:movie-list")
 
     def get(self, request, *args, **kwargs):
@@ -471,19 +472,18 @@ class MovieLookupView(
             )
 
         logger.debug("Movie already has IMDB info")
+        query = {"title": movie.title, "movie_id": movie.imdb_info.identifier}
         return redirect(
             reverse("viewmaster:movie-create-update", kwargs={"pk": movie.id})
-            + f"?{urlencode({'title': movie.title, 'movie_id': movie.imdb_info.identifier})}"
+            + f"?{urlencode(query)}"
         )
 
 
-class MovieDeleteView(
-    LoginRequiredMixin, DeleteView
-):  # pylint: disable=too-many-ancestors
+class MovieDeleteView(LoginRequiredMixin, DeleteView):
     """View for confirming the deletion of a movie entry."""
 
     model = Movie
-    template_name = "viewmaster/movie_confirm_delete.html"
+    template_name: str = "viewmaster/movie_confirm_delete.html"
     # success_url = reverse_lazy('viewmaster:movie-list')
 
     def get(self, request, *args, **kwargs):
@@ -516,14 +516,12 @@ class MovieDeleteView(
         return result
 
 
-class MovieClearView(
-    LoginRequiredMixin, UpdateView
-):  # pylint: disable=too-many-ancestors
+class MovieClearView(LoginRequiredMixin, UpdateView):
     """View for confirming the clearing of IMDB info."""
 
     model = Movie
-    form_class = MovieClearForm
-    template_name = "viewmaster/clear_imdb.html"
+    form_class: type[MovieClearForm] = MovieClearForm
+    template_name: str = "viewmaster/clear_imdb.html"
     success_url = reverse_lazy("viewmaster:movie-list")
 
     def post(self, request, *args, **kwargs):
@@ -551,6 +549,6 @@ class MovieClearView(
         identifier = int(kwargs.get("pk", "0"))
         movie = Movie.objects.get(pk=identifier)
         logger.debug("Movie to clear %s (%d)", movie, identifier)
-        self.object = movie  # pylint: disable=attribute-defined-outside-init
+        self.object = movie
         form = self.form_class(initial={}, instance=movie)
         return render(request, self.template_name, {"form": form, "movie": movie})

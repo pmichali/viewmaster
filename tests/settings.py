@@ -1,7 +1,7 @@
-"""Settings for the tests: the app's settings, with a test database and temporary folders.
+"""Settings for the tests: the app's, with a test database and temporary folders.
 
-SQLite in memory, unless TEST_POSTGRES_PORT names the port of the PostgreSQL container that
-scripts/test-postgres starts.
+SQLite in memory, unless TEST_POSTGRES_PORT names the port of the PostgreSQL
+container that scripts/test-postgres starts.
 """
 
 import atexit
@@ -13,8 +13,8 @@ from pathlib import Path
 _TEMP = Path(tempfile.mkdtemp(prefix="viewmaster-tests-"))
 atexit.register(shutil.rmtree, _TEMP, ignore_errors=True)
 
-# Read when the app's modules are imported, so they are set first. The host name decides the
-# folders: a pod's name has "viewmaster" in it.
+# Read when the app's modules are imported, so they are set first. The host name decides
+# the folders: a pod's name has "viewmaster" in it.
 os.environ["TEST_LOG_ROOT"] = str(_TEMP)
 os.environ["HOSTNAME"] = "localhost"
 os.environ["OMDB_API_KEY"] = "test-key"
@@ -33,7 +33,9 @@ if os.environ.get("TEST_POSTGRES_PORT"):
         }
     }
 else:
-    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
+    DATABASES = {
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}
+    }
 
 SECRET_KEY = "test-only"
 MEDIA_ROOT = str(_TEMP / "media")

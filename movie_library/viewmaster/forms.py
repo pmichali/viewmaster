@@ -2,19 +2,24 @@
 
 import logging
 from datetime import datetime
+from typing import ClassVar
 
-from django.forms import CharField, ChoiceField, DateInput, Form, HiddenInput, ModelForm
+from django.core.exceptions import ValidationError
 from django.forms import (
     BooleanField,
-    Textarea,
+    CharField,
+    ChoiceField,
+    DateInput,
+    Form,
+    HiddenInput,
+    ModelForm,
     NumberInput,
+    Textarea,
     TextInput,
     TimeInput,
 )
-from django.core.exceptions import ValidationError
 
 from .models import ImdbInfo, Movie
-
 
 logger = logging.getLogger(__name__)
 
@@ -72,11 +77,11 @@ class MovieFindForm(Form):
 class MovieImdbCreateEditForm(ModelForm):
     """Model based form for movie IMDB info."""
 
-    class Meta:  # pylint: disable=too-few-public-methods
+    class Meta:
         """Model, fields, and custom widgets for form."""
 
         model = ImdbInfo
-        fields = [
+        fields: ClassVar = [
             "title_name",
             "release_date",
             "mpaa_rating",
@@ -89,7 +94,7 @@ class MovieImdbCreateEditForm(ModelForm):
             "cover_url",
             "cover_file",
         ]
-        widgets = {
+        widgets: ClassVar = {
             "title_name": HiddenInput(),
             "release_date": DateInput(format="%Y", attrs={"size": 6, "type": "hidden"}),
             "mpaa_rating": HiddenInput(),
@@ -113,7 +118,8 @@ class MovieImdbCreateEditForm(ModelForm):
         # Set help text...
         for field in self.fields:
             help_text = self.fields[field].help_text
-            self.fields[field].help_text = None
+            # None, not the declared str: the text is shown as a tool tip instead
+            self.fields[field].help_text = None  # ty: ignore[invalid-assignment]
             if help_text != "":
                 self.fields[field].widget.attrs.update(
                     {
@@ -149,11 +155,11 @@ class MovieImdbCreateEditForm(ModelForm):
 class MovieCreateEditForm(ModelForm):
     """Model based form for creating a movie."""
 
-    class Meta:  # pylint: disable=too-few-public-methods
+    class Meta:
         """Model, fields, and custom widgets for form."""
 
         model = Movie
-        fields = [
+        fields: ClassVar = [
             "title",
             "release",
             "rating",
@@ -167,7 +173,7 @@ class MovieCreateEditForm(ModelForm):
             "paid",
             "bad",
         ]
-        widgets = {
+        widgets: ClassVar = {
             "title": TextInput(attrs={"size": 60, "autofocus": True}),
             "release": DateInput(format="%Y", attrs={"size": 6}),
             "duration": TimeInput(format="%H:%M", attrs={"size": 6}),
@@ -193,7 +199,8 @@ class MovieCreateEditForm(ModelForm):
         # Set help text...
         for field in self.fields:
             help_text = self.fields[field].help_text
-            self.fields[field].help_text = None
+            # None, not the declared str: the text is shown as a tool tip instead
+            self.fields[field].help_text = None  # ty: ignore[invalid-assignment]
             if help_text != "":
                 self.fields[field].widget.attrs.update(
                     {
@@ -228,8 +235,8 @@ class MovieCreateEditForm(ModelForm):
 class MovieClearForm(ModelForm):
     """Model based form for clearing movie IMDB info."""
 
-    class Meta:  # pylint: disable=too-few-public-methods
+    class Meta:
         """Model and fields for form."""
 
         model = Movie
-        fields = []
+        fields: ClassVar = []

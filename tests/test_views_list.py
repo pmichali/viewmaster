@@ -13,14 +13,33 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def catalog():
     """Four movies, and one on laserdisc, which the list hides unless asked."""
-    scott = make_imdb(directors="Ridley Scott", actors="Sigourney Weaver", plot="A crew in space.")
-    make_movie("alien", category="HORROR", release=1979, format="DVD", collection="Alien",
-               imdb_info=scott)
-    make_movie("Blade Runner", category="SCI-FI", release=1982, format="BR",
-               imdb_info=make_imdb(identifier="tt0083658", directors="Ridley Scott",
-                                   actors="Harrison Ford", plot="A detective hunts replicants."))
+    scott = make_imdb(
+        directors="Ridley Scott", actors="Sigourney Weaver", plot="A crew in space."
+    )
+    make_movie(
+        "alien",
+        category="HORROR",
+        release=1979,
+        format="DVD",
+        collection="Alien",
+        imdb_info=scott,
+    )
+    make_movie(
+        "Blade Runner",
+        category="SCI-FI",
+        release=1982,
+        format="BR",
+        imdb_info=make_imdb(
+            identifier="tt0083658",
+            directors="Ridley Scott",
+            actors="Harrison Ford",
+            plot="A detective hunts replicants.",
+        ),
+    )
     make_movie("2001", category="SCI-FI", release=1968, format="4K", paid=False)
-    make_movie("Aliens", category="HORROR", release=1986, format="BR", collection="Alien")
+    make_movie(
+        "Aliens", category="HORROR", release=1986, format="BR", collection="Alien"
+    )
     make_movie("Laserdisc Movie", category="ACTION", release=1990, format="LD")
 
 
@@ -139,17 +158,23 @@ def test_search(client, catalog, how, phrase, found):
 
 
 def test_search_by_title_is_the_default(client, catalog):
-    assert titles(client.post("/", {"mode": "alpha", "phrase": "runner"})) == ["Blade Runner"]
+    assert titles(client.post("/", {"mode": "alpha", "phrase": "runner"})) == [
+        "Blade Runner"
+    ]
 
 
 def test_search_with_the_search_button_and_no_phrase_finds_all(client, catalog):
-    response = client.post("/", {"mode": "alpha", "phrase": "", "search.x": "3", "search.y": "4"})
+    response = client.post(
+        "/", {"mode": "alpha", "phrase": "", "search.x": "3", "search.y": "4"}
+    )
     assert titles(response) == ORDERS["alpha"]
 
 
 def test_search_hides_laserdiscs(client, catalog):
     assert titles(client.post("/", {"mode": "alpha", "phrase": "laserdisc"})) == []
-    response = client.post("/", {"mode": "alpha", "phrase": "laserdisc", "show_ld": "on"})
+    response = client.post(
+        "/", {"mode": "alpha", "phrase": "laserdisc", "show_ld": "on"}
+    )
     assert titles(response) == ["Laserdisc Movie"]
 
 
@@ -184,8 +209,17 @@ def test_list_shows_the_user(user_client):
 
 def logout_form(page):
     """The action and hidden fields of the list page's LOGOUT form."""
-    form = re.search(r'<form method="post" action="([^"]+)" id="logout_form">(.*?)</form>', page, re.S)
-    fields = dict(re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)"', form.group(2)))
+    form = re.search(
+        r'<form method="post" action="([^"]+)" id="logout_form">(.*?)</form>',
+        page,
+        re.S,
+    )
+    assert form is not None
+    fields = dict(
+        re.findall(
+            r'<input type="hidden" name="([^"]+)" value="([^"]*)"', form.group(2)
+        )
+    )
     return form.group(1), fields
 
 
@@ -224,8 +258,18 @@ def test_find_page(user_client):
 
 SEARCH = {
     "Search": [
-        {"Title": "Alien", "Year": "1979", "imdbID": "tt0078748", "Poster": "https://img.example/a.jpg"},
-        {"Title": "Alien Nation", "Year": "1988", "imdbID": "tt0094631", "Poster": "N/A"},
+        {
+            "Title": "Alien",
+            "Year": "1979",
+            "imdbID": "tt0078748",
+            "Poster": "https://img.example/a.jpg",
+        },
+        {
+            "Title": "Alien Nation",
+            "Year": "1988",
+            "imdbID": "tt0094631",
+            "Poster": "N/A",
+        },
     ],
     "totalResults": "2",
     "Response": "True",
@@ -247,7 +291,10 @@ def test_find_results_for_a_new_movie(user_client, web):
 def test_find_results_for_an_existing_movie(user_client, web):
     web.omdb(SEARCH)
     response = user_client.get("/find_results/", {"title": "Alien", "identifier": "7"})
-    assert 'href="/create_update/7/?title=Alien&movie_id=tt0094631"' in response.content.decode()
+    assert (
+        'href="/create_update/7/?title=Alien&movie_id=tt0094631"'
+        in response.content.decode()
+    )
 
 
 def test_find_results_without_a_title(user_client, web):
@@ -263,21 +310,36 @@ def test_find_results_with_no_match(user_client, web):
     assert "No matches found in IMDB." in response.content.decode()
 
 
-@pytest.mark.xfail(raises=UnboundLocalError, reason="Future Work: find results with an empty title")
+@pytest.mark.xfail(
+    raises=UnboundLocalError, reason="Future Work: find results with an empty title"
+)
 def test_find_results_with_an_empty_title(user_client, web):
     response = user_client.post("/find_results/", {"partial_title": ""})
     assert response.status_code == 200
     assert web.calls == []
 
 
-@pytest.mark.xfail(raises=RequestFailed, reason="Future Work: an OMDb failure is a server error")
+@pytest.mark.xfail(
+    raises=RequestFailed, reason="Future Work: an OMDb failure is a server error"
+)
 def test_find_results_when_omdb_fails(user_client, web):
     web.omdb({"Error": "Request limit reached!"}, status_code=401)
-    assert user_client.post("/find_results/", {"partial_title": "Alien"}).status_code == 200
+    assert (
+        user_client.post("/find_results/", {"partial_title": "Alien"}).status_code
+        == 200
+    )
 
 
 @pytest.mark.xfail(reason="Future Work: find_results.html shows OMDb titles with |safe")
 def test_find_results_escape_titles(user_client, web):
-    web.omdb({"Search": [{"Title": "<b>Alien</b>", "Year": "1979", "imdbID": "tt1", "Poster": ""}]})
-    page = user_client.post("/find_results/", {"partial_title": "Alien"}).content.decode()
+    web.omdb(
+        {
+            "Search": [
+                {"Title": "<b>Alien</b>", "Year": "1979", "imdbID": "tt1", "Poster": ""}
+            ]
+        }
+    )
+    page = user_client.post(
+        "/find_results/", {"partial_title": "Alien"}
+    ).content.decode()
     assert "&lt;b&gt;Alien&lt;/b&gt;" in page

@@ -1,8 +1,10 @@
 """The forms' checks and set-up."""
 
 import datetime
+from collections.abc import Iterable
 
 import pytest
+from django.forms import ChoiceField
 
 from tests.helpers import FakeResponse
 from viewmaster.extractors import CATEGORY_CHOICES
@@ -90,7 +92,9 @@ def test_movie_cost_of_zero_is_allowed():
     assert MovieCreateEditForm(movie_data(cost="0")).is_valid()
 
 
-@pytest.mark.parametrize("field", ["title", "release", "category", "format", "duration", "cost"])
+@pytest.mark.parametrize(
+    "field", ["title", "release", "category", "format", "duration", "cost"]
+)
 def test_movie_required_fields(field):
     form = MovieCreateEditForm(movie_data(**{field: ""}))
     assert form.errors[field] == ["This field is required."]
@@ -102,19 +106,29 @@ def test_movie_form_help_texts_become_tool_tips():
     assert title.help_text is None
     assert title.widget.attrs["title"] == "Up to 60 characters for title."
     assert title.widget.attrs["data-bs-toggle"] == "tooltip"
-    assert form.fields["paid"].widget.attrs["title"].startswith("Indicates movie was purchased")
+    assert (
+        form.fields["paid"]
+        .widget.attrs["title"]
+        .startswith("Indicates movie was purchased")
+    )
 
 
 def test_movie_form_category_choices_from_initial():
     choices = [("SCI-FI", "sci-fi"), ("", "--------"), ("ACTION", "action")]
     form = MovieCreateEditForm(initial={"category_choices": choices})
-    assert form.fields["category"].choices == choices
+    category = form.fields["category"]
+    assert isinstance(category, ChoiceField)
+    assert category.choices == choices
     assert form.fields["category"].widget.attrs["title"] == "Select a genre"
 
 
 def test_movie_form_default_category_choices():
     form = MovieCreateEditForm()
-    assert list(form.fields["category"].choices)[1:] == CATEGORY_CHOICES
+    category = form.fields["category"]
+    assert isinstance(category, ChoiceField)
+    choices = category.choices
+    assert isinstance(choices, Iterable)
+    assert list(choices)[1:] == CATEGORY_CHOICES
 
 
 def test_imdb_form_is_valid_and_saves_without_a_cover():
@@ -142,14 +156,16 @@ def test_imdb_form_save_without_commit(web):
     assert info.pk is None
 
 
-@pytest.mark.parametrize("field", ["title_name", "release_date", "run_time", "genres", "identifier"])
+@pytest.mark.parametrize(
+    "field", ["title_name", "release_date", "run_time", "genres", "identifier"]
+)
 def test_imdb_required_fields(field):
     form = MovieImdbCreateEditForm(imdb_data(**{field: ""}))
     assert form.errors[field] == ["This field is required."]
 
 
 @pytest.mark.xfail(
-    reason="Future Work: MovieImdbCreateEditForm.clean_release is for a field it does not have"
+    reason="Future Work: MovieImdbCreateEditForm.clean_release is for a missing field"
 )
 def test_imdb_release_is_checked():
     assert not MovieImdbCreateEditForm(imdb_data(release_date="1800")).is_valid()
@@ -163,12 +179,16 @@ def test_imdb_form_help_texts_become_tool_tips():
 
 def test_list_form():
     form = MovieListForm(initial={"mode": "date"})
-    assert form.fields["search_by"].widget.attrs["class"] == "form-select form-select-md"
+    assert (
+        form.fields["search_by"].widget.attrs["class"] == "form-select form-select-md"
+    )
     assert form["mode"].value() == "date"
 
 
 def test_find_form():
     form = MovieFindForm({"partial_title": "Alien*"})
     assert form.is_valid()
-    assert form.fields["partial_title"].widget.attrs["placeholder"] == "Title to find..."
+    assert (
+        form.fields["partial_title"].widget.attrs["placeholder"] == "Title to find..."
+    )
     assert not MovieFindForm({"partial_title": "x" * 61}).is_valid()

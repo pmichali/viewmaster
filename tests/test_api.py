@@ -35,7 +35,9 @@ def test_error_with_json_details(web):
 
 def test_error_without_json(web):
     web.add("omdbapi.com", FakeResponse(503, reason="Service Unavailable"))
-    with pytest.raises(RequestFailed, match=r"'reason': 'Service Unavailable'.*\(503\)"):
+    with pytest.raises(
+        RequestFailed, match=r"'reason': 'Service Unavailable'.*\(503\)"
+    ):
         search_movies("x")
 
 
@@ -47,5 +49,5 @@ def test_time_out(web):
 
 def test_connection_error(web):
     web.add("omdbapi.com", raises=requests.exceptions.ConnectionError("refused"))
-    with pytest.raises(RequestFailed, match="connection error .*: refused"):
+    with pytest.raises(RequestFailed, match=r"connection error .*: refused"):
         get_movie("tt1")

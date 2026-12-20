@@ -51,9 +51,15 @@ def test_set_version(bin_, project):
     result = run([project / "scripts/set-version", "1.2.3"], bin_)
     assert result.returncode == 0, result.stderr
     assert "Version is now 1.2.3" in result.stdout
-    assert run([project / "scripts/set-version", "--check"], bin_).stdout.strip() == "1.2.3"
+    assert (
+        run([project / "scripts/set-version", "--check"], bin_).stdout.strip()
+        == "1.2.3"
+    )
     assert 'version = "1.2.3"' in (project / "pyproject.toml").read_text()
-    assert "image: pmichali/viewmaster-app:v1.2.3" in (project / "deploy/deployment.yaml").read_text()
+    assert (
+        "image: pmichali/viewmaster-app:v1.2.3"
+        in (project / "deploy/deployment.yaml").read_text()
+    )
     page = (project / VERSION_FILES[4]).read_text()
     assert '<span id="vers">v1.2.3</span>' in page
     lock = (project / "uv.lock").read_text()
@@ -74,7 +80,7 @@ def test_check_names_the_place_that_differs(bin_, project):
     page.write_text(page.read_text().replace(f"v{current_version()}<", "v9.9.9<"))
     result = run([project / "scripts/set-version", "--check"], bin_)
     assert result.returncode == 1
-    assert f"but page has '9.9.9'" in result.stderr
+    assert "but page has '9.9.9'" in result.stderr
 
 
 # The pod scripts
@@ -86,14 +92,29 @@ CONTEXT = "--context kubernetes-admin@cluster.local"
     ("args", "expected"),
     [
         (["delete-pod"], "delete pod -n viewmaster -l app=viewmaster,tier=app"),
-        (["delete-pod", "db"], "delete pod -n viewmaster -l app=viewmaster,tier=postgres"),
-        (["exec-into-pod"], "exec -it -n viewmaster deployment/viewmaster -c app -- /bin/bash"),
-        (["exec-into-pod", "db"], "exec -it -n viewmaster deployment/postgres -c postgres -- /bin/bash"),
-        (["exec-into-pod", "nginx"], "exec -it -n viewmaster deployment/viewmaster -c nginx -- /bin/bash"),
+        (
+            ["delete-pod", "db"],
+            "delete pod -n viewmaster -l app=viewmaster,tier=postgres",
+        ),
+        (
+            ["exec-into-pod"],
+            "exec -it -n viewmaster deployment/viewmaster -c app -- /bin/bash",
+        ),
+        (
+            ["exec-into-pod", "db"],
+            "exec -it -n viewmaster deployment/postgres -c postgres -- /bin/bash",
+        ),
+        (
+            ["exec-into-pod", "nginx"],
+            "exec -it -n viewmaster deployment/viewmaster -c nginx -- /bin/bash",
+        ),
         (["show-pod-log"], "logs -n viewmaster deployment/viewmaster -c app"),
         (["show-pod-log", "db"], "logs -n viewmaster deployment/postgres -c postgres"),
         (["monitor-log"], "logs -f -n viewmaster deployment/viewmaster -c app"),
-        (["monitor-log", "nginx"], "logs -f -n viewmaster deployment/viewmaster -c nginx"),
+        (
+            ["monitor-log", "nginx"],
+            "logs -f -n viewmaster deployment/viewmaster -c nginx",
+        ),
     ],
 )
 def test_pod_scripts(bin_, args, expected):
@@ -139,7 +160,9 @@ esac""",
 def create_secrets(bin_, kubectl, text):
     env_file = bin_.dir / "prod.env"
     env_file.write_text(text)
-    return run([SCRIPTS / "create-secrets", env_file], bin_, env={"KUBECTL": str(kubectl)})
+    return run(
+        [SCRIPTS / "create-secrets", env_file], bin_, env={"KUBECTL": str(kubectl)}
+    )
 
 
 def test_create_secrets(bin_, kubectl):
@@ -151,7 +174,9 @@ def test_create_secrets(bin_, kubectl):
         "kubectl get secret viewmaster-secrets --namespace viewmaster -o name",
     ]
     # The last two run at once, in a pipe, so they may be recorded in either order.
-    [generate] = [c for c in calls[2:] if "create secret generic viewmaster-secrets" in c]
+    [generate] = [
+        c for c in calls[2:] if "create secret generic viewmaster-secrets" in c
+    ]
     assert "--namespace viewmaster" in generate
     assert "--dry-run=client -o yaml" in generate
     assert "kubectl create -f -" in calls[2:]
@@ -167,25 +192,55 @@ def test_create_secrets_replaces_an_existing_secret(bin_, kubectl):
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (("OMDB_API_KEY=made-up-omdb-key\n", ""), "OMDB_API_KEY must be in the file once, with a value."),
-        (("SECRET_KEY=not-a-real-key", "SECRET_KEY="), "SECRET_KEY must be in the file once"),
-        (("DB_HOST=db.example", "DB_HOST=db.example\nDB_HOST=other"), "DB_HOST must be in the file once"),
-        (("POSTGRES_PASSWORD=made-up-password", 'POSTGRES_PASSWORD="made-up-password"'), "on line: 6"),
+        (
+            ("OMDB_API_KEY=made-up-omdb-key\n", ""),
+            "OMDB_API_KEY must be in the file once, with a value.",
+        ),
+        (
+            ("SECRET_KEY=not-a-real-key", "SECRET_KEY="),
+            "SECRET_KEY must be in the file once",
+        ),
+        (
+            ("DB_HOST=db.example", "DB_HOST=db.example\nDB_HOST=other"),
+            "DB_HOST must be in the file once",
+        ),
+        (
+            (
+                "POSTGRES_PASSWORD=made-up-password",
+                'POSTGRES_PASSWORD="made-up-password"',
+            ),
+            "on line: 6",
+        ),
         (("POSTGRES_USER=someone", "export POSTGRES_USER=someone"), "on line: 5"),
-        (("PUBLIC_DOMAIN=movies.example", "PUBLIC_DOMAIN=movies example"), "on line: 7"),
+        (
+            ("PUBLIC_DOMAIN=movies.example", "PUBLIC_DOMAIN=movies example"),
+            "on line: 7",
+        ),
     ],
 )
-def test_create_secrets_checks_the_file_without_showing_values(bin_, kubectl, change, message):
+def test_create_secrets_checks_the_file_without_showing_values(
+    bin_, kubectl, change, message
+):
     result = create_secrets(bin_, kubectl, GOOD_ENV.replace(*change))
     assert result.returncode == 1
     assert message in result.stderr
-    for value in ("not-a-real-key", "made-up-password", "someone", "made-up-omdb-key", "movies"):
+    for value in (
+        "not-a-real-key",
+        "made-up-password",
+        "someone",
+        "made-up-omdb-key",
+        "movies",
+    ):
         assert value not in result.stdout + result.stderr
     assert bin_.calls() == []
 
 
 def test_create_secrets_without_the_file(bin_, kubectl):
-    result = run([SCRIPTS / "create-secrets", bin_.dir / "none.env"], bin_, env={"KUBECTL": str(kubectl)})
+    result = run(
+        [SCRIPTS / "create-secrets", bin_.dir / "none.env"],
+        bin_,
+        env={"KUBECTL": str(kubectl)},
+    )
     assert result.returncode == 1
     assert "Missing" in result.stderr
     assert bin_.calls() == []
@@ -200,7 +255,15 @@ def make(bin_, *targets, env=None):
 
 def test_make_help_lists_the_targets(bin_):
     result = make(bin_, "help")
-    for target in ("test", "test-postgres", "coverage", "check", "dev", "db-backup", "deploy"):
+    for target in (
+        "test",
+        "test-postgres",
+        "coverage",
+        "check",
+        "dev",
+        "db-backup",
+        "deploy",
+    ):
         assert f"  {target} " in result.stdout
 
 
@@ -230,4 +293,6 @@ def test_make_uses_the_profile_variables(bin_, tmp_path):
 def test_scripts_are_executable():
     for script in SCRIPTS.iterdir():
         if not script.name.endswith(".sh"):
-            assert subprocess.run(["test", "-x", str(script)]).returncode == 0, script.name
+            assert subprocess.run(["test", "-x", str(script)]).returncode == 0, (
+                script.name
+            )

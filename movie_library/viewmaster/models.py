@@ -2,21 +2,24 @@
 
 import logging
 import os
-
 from urllib.parse import urlparse
-import requests
 
+import requests
+from auditlog.registry import auditlog
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.db import models
 from django.urls import reverse
 
-from auditlog.registry import auditlog
-
 from .api import RequestFailed, get_movie
-from .extractors import extract_rating, extract_duration, extract_year
-from .extractors import filter_genres, CATEGORY_CHOICES, RATING_CHOICES
-
+from .extractors import (
+    CATEGORY_CHOICES,
+    RATING_CHOICES,
+    extract_duration,
+    extract_rating,
+    extract_year,
+    filter_genres,
+)
 
 FORMAT_CHOICES = [
     ("LD", "LD"),
@@ -230,7 +233,7 @@ class Movie(models.Model):
     @property
     def alpha_order(self):
         """Code indicating the alphabetical order."""
-        first = self.title[0].upper()  # pylint: disable=unsubscriptable-object
+        first = self.title[0].upper()
         if first in "0123456789":
             return "#"
         return first

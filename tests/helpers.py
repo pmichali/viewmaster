@@ -40,7 +40,10 @@ class FakeResponse:
 
 
 class FakeWeb:
-    """Stands in for requests.get. Answers URLs that contain a given text; others fail the test."""
+    """Stands in for requests.get.
+
+    Answers URLs that contain a given text; others fail the test.
+    """
 
     def __init__(self):
         self.calls = []
@@ -105,7 +108,6 @@ def with_cover(info, media_root, content=b"image"):
     info.cover_file = f"covers/{info.identifier}.jpg"
     info.save()
     return covers / f"{info.identifier}.jpg"
-
 
 
 def files_in(folder):

@@ -4,7 +4,6 @@ import logging
 import re
 from datetime import time
 
-
 CATEGORY_CHOICES = [
     ("ACTION", "action"),
     ("ADVENTURE", "adventure"),

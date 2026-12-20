@@ -19,8 +19,9 @@ PGHOSTADDR=10.0.0.1
 DJANGO_SETTINGS_MODULE=other.settings
 """
 
-# A container that is ready at once, on port 55432. "docker_down" makes Docker unavailable,
-# and "start_fails" makes docker run fail. What psql is sent goes to the file "loaded".
+# A container that is ready at once, on port 55432. "docker_down" makes Docker
+# unavailable, and "start_fails" makes docker run fail. What psql is sent goes to the
+# file "loaded".
 DOCKER = r"""
 case "$1" in
     info) [[ ! -e docker_down ]] ;;
@@ -54,7 +55,8 @@ UV = r"""
 def bin_(tmp_path):
     stubs = Bin(tmp_path / "bin")
     stubs.add("docker", DOCKER)
-    # Not in the folder's calls: uv runs in movie_library/, and records there by its own path.
+    # Not in the folder's calls: uv runs in movie_library/, and records there by its
+    # own path.
     (stubs.dir / "uv").write_text("#!/usr/bin/env bash\n" + UV)
     (stubs.dir / "uv").chmod(0o755)
     return stubs
@@ -75,7 +77,11 @@ def backups(tmp_path):
 
 
 def dev_copy(bin_, dev_env, *args, backups=None):
-    env = {"POSTGRES_IMAGE": "postgres:16.3-alpine", "DEV_ENV": str(dev_env), "DEV_PORT": "8123"}
+    env = {
+        "POSTGRES_IMAGE": "postgres:16.3-alpine",
+        "DEV_ENV": str(dev_env),
+        "DEV_PORT": "8123",
+    }
     if backups:
         env["BACKUP_DIR"] = str(backups)
     return run([SCRIPTS / "dev-copy", *args], bin_, env=env)
@@ -99,7 +105,8 @@ def test_dev_on_an_empty_database(bin_, dev_env):
     runs = app_runs(bin_)
     assert [r["ARGS"] for r in runs] == [
         "run python manage.py migrate",
-        "run python manage.py createsuperuser --noinput --username dev --email dev@localhost",
+        "run python manage.py createsuperuser --noinput "
+        "--username dev --email dev@localhost",
         "run python manage.py runserver 127.0.0.1:8123",
     ]
     assert runs[1]["DJANGO_SUPERUSER_PASSWORD"] == "dev"
@@ -113,7 +120,10 @@ def test_dev_points_the_app_only_at_the_container(bin_, dev_env):
     for app in app_runs(bin_):
         assert app["DB_HOST"] == "127.0.0.1"
         assert app["PGPORT"] == "55432"
-        assert (app["POSTGRES_DB"], app["POSTGRES_USER"]) == ("viewmaster", "viewmaster")
+        assert (app["POSTGRES_DB"], app["POSTGRES_USER"]) == (
+            "viewmaster",
+            "viewmaster",
+        )
         assert app["POSTGRES_PASSWORD"] == "unused"
         assert app["PGHOSTADDR"] == "<unset>"
         assert app["DJANGO_SETTINGS_MODULE"] == "<unset>"
