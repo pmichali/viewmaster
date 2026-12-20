@@ -38,7 +38,7 @@ Also never display a Kubernetes Secret or the environment of a pod. If a task ne
 
 - Inspect the existing files first. Explain the approach before substantial changes, and keep them small.
 - `make check` runs Ruff (lint and format check); `make fix` and `make format` change files; `make type-check` runs
-  `ty`. `make test` runs the tests (no cluster or Docker
+  `ty`; `make audit` checks for vulnerable packages. `make test` runs the tests (no cluster or Docker
   needed), `make test-postgres` runs them on a temporary PostgreSQL container, and `make coverage` reports coverage.
 - Report which files changed, which checks ran, and what remains to be verified.
 

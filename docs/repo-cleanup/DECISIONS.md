@@ -80,3 +80,8 @@ Decisions are recorded here once you approve them.
 ## D-018 The PostgreSQL upgrade is a task of this work
 - **Decision:** Step 8 (`PROPOSAL.md`, section 11). Whether to move to 18 is not yet decided.
 - **Approval:** User, 2026-12-19.
+
+## D-019 make audit checks for vulnerable packages
+- **Decision:** `make audit` runs `uv audit` with the uv version of the Dockerfile.
+- **Why:** GitHub warns only about what is pushed there, and the installed uv (0.10.9) does not audit.
+- **Approval:** User, 2026-12-19.

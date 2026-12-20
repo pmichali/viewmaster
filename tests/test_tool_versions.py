@@ -15,3 +15,13 @@ def test_pre_commit_runs_the_locked_ruff():
     match = re.search(r"ruff-pre-commit\n +rev: v(\S+)", hooks)
     assert match is not None
     assert match.group(1) == locked
+
+
+def test_make_audit_uses_the_uv_of_the_image():
+    makefile = (PROJECT / "Makefile").read_text(encoding="utf-8")
+    dockerfile = (PROJECT / "Dockerfile").read_text(encoding="utf-8")
+    audit = re.search(r"^AUDIT_UV_VERSION := (\S+)$", makefile, re.M)
+    image = re.search(r"astral-sh/uv:(\S+) ", dockerfile)
+    assert audit is not None
+    assert image is not None
+    assert audit.group(1) == image.group(1)

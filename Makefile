@@ -14,6 +14,9 @@ export KUBE_CONTEXT
 # PostgreSQL for dev, dev-copy and test-postgres. Keep it the same as in deploy/postgres.yaml.
 POSTGRES_IMAGE ?= postgres:16.3-alpine
 
+# uv for "make audit": older releases do not audit. Keep it the same as in the Dockerfile.
+AUDIT_UV_VERSION := 0.13.15
+
 # Folders outside of the project, named by environment variables (set them in your shell profile; see
 # DEVELOPMENT.md). There is no default: a command that needs one stops if it is not set.
 # VIEWMASTER_SECRETS_DIR has prod.env and dev.env. Or set SECRETS_DIR.
@@ -25,7 +28,7 @@ need_secrets = @test -n "$(SECRETS_DIR)" || { echo "VIEWMASTER_SECRETS_DIR is no
 BACKUPS = BACKUP_DIR="$(VIEWMASTER_BACKUP_DIR)"
 
 .DEFAULT_GOAL := help
-.PHONY: help sync check fix format type-check test test-postgres coverage set-version tag build-local build secrets diff deploy dev dev-copy db-backup db-restore clean
+.PHONY: help sync check fix format audit type-check test test-postgres coverage set-version tag build-local build secrets diff deploy dev dev-copy db-backup db-restore clean
 
 help: ## Show this help
 	@echo "Usage: make [target]"
@@ -43,6 +46,9 @@ fix: ## Fix what Ruff can fix automatically
 
 format: ## Reformat files with Ruff
 	uv run ruff format $(ARGS) .
+
+audit: ## Check the locked packages for known vulnerabilities (asks OSV; needs the network)
+	uvx uv@$(AUDIT_UV_VERSION) audit --locked --preview-features audit
 
 type-check: ## Run the ty type checker
 	uv run ty check $(ARGS)

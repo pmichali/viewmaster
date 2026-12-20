@@ -2,9 +2,9 @@
 
 ## Current State
 - **Last completed checkpoint:** step 6; step 7 in progress, 2026-12-19
-- **Next:** finish step 7 (commit, release v0.4.1, push, check the alerts), then step 8
-- **Commit status:** steps 1 to 6 committed, merged into `master` and pushed by the user; the step 7 changes are not
-  committed
+- **Next:** finish step 7 (commit, tag, merge into `master`, check the alerts), then step 8
+- **Commit status:** steps 1 to 6 are on `master`, pushed by the user; v0.4.1 and `make audit` are committed, and `V0.4.1` tagged; nothing of this
+  is pushed
 
 ## Done by the user (2026-12-19)
 - `VIEWMASTER_SECRETS_DIR` and `VIEWMASTER_BACKUP_DIR` added to `~/.profile`.
@@ -59,7 +59,7 @@
 | 4 | Package updates and removals, and the logout fix | Done 2026-12-19; released as v0.4.0, tagged `V0.4.0` |
 | 5 | Ruff (and `ty`) | Done 2026-12-19; no release |
 | 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | Done 2026-12-19; no release |
-| 7 | GitHub's vulnerability warnings | Packages updated, version 0.4.1; not released |
+| 7 | GitHub's vulnerability warnings | v0.4.1 deployed, `make audit` added; alerts to be checked |
 | 8 | PostgreSQL upgrade | To do |
 
 ## Checks Last Run
@@ -100,6 +100,8 @@
 | 2026-12-19 | Step 5, with `django-stubs`: `make type-check`, `make check`, `make test-postgres` | Pass; 255 passed, 13 xfailed |
 | 2026-12-19 | Step 6: `make check`, `make type-check`, `make test-postgres`, `make build-local` | Pass; 255 passed, 13 xfailed |
 | 2026-12-19 | Step 7: `make check`, `make type-check`, `pre-commit` with new hook environments, `make test-postgres`, `make build-local` (v0.4.1) | Pass; 255 passed, 13 xfailed |
+| 2026-12-19 | `make deploy` (v0.4.1), with its backup `viewmaster-20261219-220256.sql` | Rolled out; 502 for a few seconds, then list (v0.4.1) and login 200 |
+| 2026-12-19 | `make audit` | No known vulnerabilities |
 
 ## Unverified
 - `make db-restore` and `make deploy` (with its backup) have not been run against the cluster.

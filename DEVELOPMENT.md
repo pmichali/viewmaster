@@ -60,6 +60,7 @@ make check                   # Ruff: lint and formatting
 make fix                     # fix what Ruff can
 make format                  # reformat
 make type-check              # ty
+make audit                   # known vulnerabilities in the locked packages (needs the network)
 ```
 
 - The tests never call OMDb, and their stand-ins for `kubectl` and `docker` keep them away from the cluster. They
@@ -70,6 +71,8 @@ make type-check              # ty
   checks it.
 - `ty` uses `django-stubs` to know Django's attributes. Suppress a false report as narrowly as possible, with its
   reason.
+- Run `make audit` now and then, and before a release: new advisories appear for versions already locked. It sends
+  package names and versions to [OSV](https://osv.dev/).
 - Pre-commit runs Ruff (and fixes what it can), gitleaks and `ty`.
 
 ## Releasing
