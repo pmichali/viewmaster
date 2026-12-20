@@ -15,12 +15,12 @@ export KUBE_CONTEXT
 POSTGRES_IMAGE ?= postgres:16.3-alpine
 
 # Folders outside of the project, named by environment variables (set them in your shell profile; see
-# README.txt). There is no default: a command that needs one stops if it is not set.
+# DEVELOPMENT.md). There is no default: a command that needs one stops if it is not set.
 # VIEWMASTER_SECRETS_DIR has prod.env and dev.env. Or set SECRETS_DIR.
 SECRETS_DIR ?= $(VIEWMASTER_SECRETS_DIR)
 PROD_ENV = $(SECRETS_DIR)/prod.env
 DEV_ENV = $(SECRETS_DIR)/dev.env
-need_secrets = @test -n "$(SECRETS_DIR)" || { echo "VIEWMASTER_SECRETS_DIR is not set: the folder with prod.env and dev.env (see README.txt)." >&2; exit 1; }
+need_secrets = @test -n "$(SECRETS_DIR)" || { echo "VIEWMASTER_SECRETS_DIR is not set: the folder with prod.env and dev.env (see DEVELOPMENT.md)." >&2; exit 1; }
 # VIEWMASTER_BACKUP_DIR is for database dumps. The scripts get it as BACKUP_DIR, and check it.
 BACKUPS = BACKUP_DIR="$(VIEWMASTER_BACKUP_DIR)"
 

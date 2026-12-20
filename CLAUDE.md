@@ -4,7 +4,8 @@
 
 A Django app that keeps a catalog of the movies I own. It runs only on the local Kubernetes cluster (namespace `viewmaster`).
 
-- Code: `movie_library/`. Kubernetes files: `deploy/`. Notes: `README.txt`.
+- Code: `movie_library/`. Kubernetes files: `deploy/`. Documents: `OVERVIEW.md` and
+  `DEVELOPMENT.md`.
 - Dependencies: uv (`pyproject.toml`, `uv.lock`). Do not use `pip`.
 - PostgreSQL holds the catalog; cover images are files on `viewmaster-app-pvc` (`/vol/web/media`).
 
@@ -20,7 +21,7 @@ Also never display a Kubernetes Secret or the environment of a pod. If a task ne
 
 ## Kubernetes
 
-- The image tag is in `deploy/deployment.yaml`. See `README.txt` for building and deploying.
+- The image tag is in `deploy/deployment.yaml`. See `DEVELOPMENT.md` for building and deploying.
 - Scripts are in `scripts/`; `make help` lists the targets. `make dev` and `make dev-copy` use a temporary local database.
 - The version is set with `make set-version VERSION=X.Y.Z`.
 - Ask before any command that changes the cluster, the image registry, a database or a volume. `kubectl get`, `describe` and

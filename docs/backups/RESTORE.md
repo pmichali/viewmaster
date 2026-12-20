@@ -10,7 +10,7 @@
 Backups go to the Longhorn backup target, `nfs://10.11.12.160:/longhorn/backup/`. If that server is lost, so are they.
 
 **Not in these backups**, so keep them yourself:
-- The secret values, in `~/workspace/secrets/viewmaster/prod.env`. Without a copy you must make new ones (see "Database
+- The secret values, in `prod.env` in the folder named by `VIEWMASTER_SECRETS_DIR`. Without a copy you must make new ones (see "Database
   password" below).
 - This repository, and the job definitions in `picluster/longhorn-backup-schedule.yaml`.
 - The app image (`pmichali/viewmaster-app`, arm64, on Docker Hub; the tag is in `deploy/deployment.yaml`).
@@ -146,7 +146,7 @@ them. Use the same values, or set the new password inside the database pod:
 `kubectl exec -it -n viewmaster deploy/postgres -- psql -U viewmasterer -d viewmasterdb`, then `\password`.
 
 ### If the image is gone from Docker Hub
-Build it again from the version's tag with `make build` (see `README.txt`). `uv.lock` fixes the package versions. Tags
+Build it again from the version's tag with `make build` (see `../../DEVELOPMENT.md`). `uv.lock` fixes the package versions. Tags
 before `V0.3.5` used Poetry without a committed lock, so they may get newer versions than the image had.
 
 ## Checks after a restore

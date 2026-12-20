@@ -63,7 +63,7 @@ check_backup() {
 # Stop unless BACKUP_DIR, the folder for database dumps, is set. It has no default.
 need_backup_dir() {
     if [[ -z "${BACKUP_DIR:-}" ]]; then
-        echo "VIEWMASTER_BACKUP_DIR is not set: the folder for database dumps (see README.txt)." >&2
+        echo "VIEWMASTER_BACKUP_DIR is not set: the folder for database dumps (see DEVELOPMENT.md)." >&2
         exit 1
     fi
 }

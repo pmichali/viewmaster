@@ -20,7 +20,7 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-default-groups
 
-COPY README.txt LICENSE ./
+COPY README.md LICENSE ./
 COPY scripts/runserver.bash ./scripts/
 COPY movie_library/ ./movie_library/
 RUN chmod +x /code/scripts/runserver.bash

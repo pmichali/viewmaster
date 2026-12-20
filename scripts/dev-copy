@@ -15,7 +15,7 @@ source scripts/local-postgres.sh
 
 : "${DEV_ENV:?must be set (use the Makefile targets)}"
 DEV_PORT=${DEV_PORT:-8000}
-[[ -f "$DEV_ENV" ]] || { echo "Missing $DEV_ENV (see README.txt)." >&2; exit 1; }
+[[ -f "$DEV_ENV" ]] || { echo "Missing $DEV_ENV (see DEVELOPMENT.md)." >&2; exit 1; }
 if [[ "$file" != --empty ]]; then
     if [[ -z "$file" ]]; then
         need_backup_dir

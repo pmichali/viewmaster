@@ -2,7 +2,7 @@
 *
 !pyproject.toml
 !uv.lock
-!README.txt
+!README.md
 !LICENSE
 !scripts/runserver.bash
 !movie_library/

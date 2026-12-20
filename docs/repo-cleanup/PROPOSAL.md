@@ -209,6 +209,7 @@ Seen while reading the code. Not part of this work; the code has not been run to
 - The debug toolbar is installed in the image.
 
 **Deployment**
+- The configmaps set `LOGLEVEL`, but the app reads `DJANGO_LOG_LEVEL` (found while writing the documents).
 - `nginx:latest` is not a fixed version; PostgreSQL 16.3 is behind the latest 16.x.
 - The pods have no health checks or resource limits.
 - The deploy files could become kustomize overlays, with a maintenance page, as in the other projects.

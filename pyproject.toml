@@ -3,7 +3,7 @@ name = "movie_library"
 version = "0.4.0"
 description = "My movies"
 authors = [{ name = "Paul Michali", email = "pc@access2.one" }]
-readme = "README.txt"
+readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.13,<4.0"
 dependencies = [

@@ -1,10 +1,10 @@
 # Repository Cleanup - Progress
 
 ## Current State
-- **Last completed checkpoint:** step 5, 2026-12-19
-- **Next:** step 6, on your approval; then step 7
+- **Last completed checkpoint:** step 6, 2026-12-19
+- **Next:** step 7, on your approval
 - **Commit status:** steps 1 to 4 committed on `repo-cleanup` and pushed to `origin` and `upstream` (GitHub) by the user;
-  step 5 committed, not pushed
+  steps 5 and 6 committed, not pushed
 
 ## Done by the user (2026-12-19)
 - `VIEWMASTER_SECRETS_DIR` and `VIEWMASTER_BACKUP_DIR` added to `~/.profile`.
@@ -52,7 +52,7 @@
 | 3 | Unit tests | Done 2026-12-19; no release |
 | 4 | Package updates and removals, and the logout fix | Done 2026-12-19; released as v0.4.0, tagged `V0.4.0` |
 | 5 | Ruff (and `ty`) | Done 2026-12-19; no release |
-| 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | To do |
+| 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | Done 2026-12-19; no release |
 | 7 | GitHub's vulnerability warnings | To do |
 
 ## Checks Last Run
@@ -91,6 +91,7 @@
 | 2026-12-19 | Step 5: `make test`, `make test-postgres` | 254 passed, 1 skipped, 13 xfailed (before the last comment wraps); 255 passed, 13 xfailed |
 | 2026-12-19 | Step 5: `make build-local` | Pass |
 | 2026-12-19 | Step 5, with `django-stubs`: `make type-check`, `make check`, `make test-postgres` | Pass; 255 passed, 13 xfailed |
+| 2026-12-19 | Step 6: `make check`, `make type-check`, `make test-postgres`, `make build-local` | Pass; 255 passed, 13 xfailed |
 
 ## Unverified
 - `make db-restore` and `make deploy` (with its backup) have not been run against the cluster.
