@@ -129,20 +129,6 @@ class MovieImdbCreateEditForm(ModelForm):
                     }
                 )
 
-    def clean_release(self):
-        """Ensure a four-digit year is entered, that is not in the future."""
-        release = self.cleaned_data["imdb_release"]
-        try:
-            release_year = int(release)
-        except ValueError as e:
-            raise ValidationError("must be a four-digit date") from e
-        this_year = datetime.today().year
-        if release_year < 1900:
-            raise ValidationError("date must be greater than 1900")
-        if release_year > this_year:
-            raise ValidationError(f"release date {release_year} is in future")
-        return release
-
     def save(self, commit=True):
         """Save model and create file, if possible."""
         instance = super().save(commit=False)

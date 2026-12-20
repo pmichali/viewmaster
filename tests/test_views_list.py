@@ -1,11 +1,11 @@
 """The movie list, the find pages, and signing in and out."""
 
+import logging
 import re
 
 import pytest
 
 from tests.helpers import make_imdb, make_movie
-from viewmaster.api import RequestFailed
 
 pytestmark = pytest.mark.django_db
 
@@ -310,24 +310,25 @@ def test_find_results_with_no_match(user_client, web):
     assert "No matches found in IMDB." in response.content.decode()
 
 
-@pytest.mark.xfail(
-    raises=UnboundLocalError, reason="Future Work: find results with an empty title"
-)
 def test_find_results_with_an_empty_title(user_client, web):
     response = user_client.post("/find_results/", {"partial_title": ""})
     assert response.status_code == 200
     assert web.calls == []
 
 
-@pytest.mark.xfail(
-    raises=RequestFailed, reason="Future Work: an OMDb failure is a server error"
-)
-def test_find_results_when_omdb_fails(user_client, web):
+def test_find_results_when_omdb_fails(user_client, web, caplog, monkeypatch):
     web.omdb({"Error": "Request limit reached!"}, status_code=401)
-    assert (
-        user_client.post("/find_results/", {"partial_title": "Alien"}).status_code
-        == 200
-    )
+    # The app's logger does not pass records to the root logger, which caplog reads.
+    monkeypatch.setattr(logging.getLogger("viewmaster"), "propagate", True)
+    response = user_client.post("/find_results/", {"partial_title": "Alien"})
+    assert response.status_code == 200
+    page = response.content.decode()
+    assert "The IMDB search failed." in page
+    assert "No matches found" not in page
+    assert 'name="movie_id"' in page
+    assert "apikey" not in page
+    assert "OMDb search for 'Alien' failed" in caplog.text
+    assert "apikey" not in caplog.text
 
 
 @pytest.mark.xfail(reason="Future Work: find_results.html shows OMDb titles with |safe")

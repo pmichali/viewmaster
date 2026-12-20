@@ -129,7 +129,7 @@ class ImdbInfo(models.Model):
             return
         try:
             instance = cls.objects.get(pk=imdb_id)
-            if os.path.exists(instance.cover_file.path):
+            if instance.cover_file and os.path.exists(instance.cover_file.path):
                 os.remove(instance.cover_file.path)
                 logger.debug("Removed cover file %s", instance.cover_file.name)
             instance.delete()
@@ -227,8 +227,8 @@ class Movie(models.Model):
     imdb_info = models.ForeignKey(ImdbInfo, null=True, on_delete=models.CASCADE)
 
     def get_absolute_url(self):
-        """Link used when updating movie?"""
-        return reverse("viewmaster:movie-update", args=[self.id])
+        """Link to the movie (the admin's "View on site")."""
+        return reverse("viewmaster:movie-lookup", args=[self.id])
 
     @property
     def alpha_order(self):

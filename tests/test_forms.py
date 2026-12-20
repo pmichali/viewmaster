@@ -164,13 +164,6 @@ def test_imdb_required_fields(field):
     assert form.errors[field] == ["This field is required."]
 
 
-@pytest.mark.xfail(
-    reason="Future Work: MovieImdbCreateEditForm.clean_release is for a missing field"
-)
-def test_imdb_release_is_checked():
-    assert not MovieImdbCreateEditForm(imdb_data(release_date="1800")).is_valid()
-
-
 def test_imdb_form_help_texts_become_tool_tips():
     form = MovieImdbCreateEditForm()
     assert form.fields["identifier"].widget.attrs["title"] == "IMDB movie ID."

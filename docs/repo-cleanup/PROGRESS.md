@@ -2,7 +2,9 @@
 
 ## Current State
 - **Last completed checkpoint:** step 8, 2026-12-20
-- **Next:** later, remove the old `db-files` (its own approval)
+- **Group 1 bug fixes (D-021):** made and committed 2026-12-20, not released; the user checked the buttons
+  with `make dev-copy`. To do: v0.4.2 with group 2
+- **Next:** group 2; later, remove the old `db-files` (its own approval)
 - **Commit status:** steps 1 to 7 are on `master` and pushed to GitHub (`209e9d5`); step 8 is committed on
   `repo-cleanup`, not pushed
 
@@ -114,6 +116,9 @@
 | 2026-12-20 | Step 8: a Docker volume laid out as the cluster's, 16.16 to 18.7 to 16.16, with `viewmaster-20261220-074846.sql` | Same counts (700 movies) and title order; `db-files` kept; 16 still reads it |
 | 2026-12-20 | Step 8: `make dev-copy` on 18.7 | List page 200, 606 shown |
 | 2026-12-20 | Step 8: cluster to 18.7 (app stopped, backup `viewmaster-20261220-075902.sql`, apply, `db-restore START=0`, start) | Counts and title order as on 16; login and list 200, 606 shown; no errors in the logs |
+| 2026-12-20 | Group 1 fixes: `make check`, `make type-check`, `make test` | Pass; 276 passed, 1 skipped, 2 xfailed |
+| 2026-12-20 | Group 1 fixes: `make test-postgres` | First not run (Docker errors); after Docker was updated (29.10.2): 277 passed, 2 xfailed |
+| 2026-12-20 | Group 1 buttons in a browser, with `make dev-copy` (by the user) | OK |
 
 ## Unverified
 - The new pod scripts (`exec-into-pod`, `show-pod-log`, `monitor-log`, `delete-pod`) have not been run.

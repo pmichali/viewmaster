@@ -1,6 +1,7 @@
 """Adding, editing, looking up, deleting and clearing movies."""
 
 import datetime
+import re
 from decimal import Decimal
 
 import pytest
@@ -143,9 +144,6 @@ def test_edit_page_without_imdb_info(user_client):
     assert response.context["form"].fields["category"].choices[0] == ("", "--------")
 
 
-@pytest.mark.xfail(
-    raises=Movie.DoesNotExist, reason="Future Work: an unknown movie is a server error"
-)
 @pytest.mark.parametrize("url", ["/create_update/99/", "/99/delete/", "/99/clear/"])
 def test_unknown_movie_is_not_found(user_client, url):
     assert user_client.get(url).status_code == 404
@@ -299,9 +297,6 @@ def test_save_and_clear_goes_to_the_clear_page(user_client, media_root):
     assert movie.title == "Alien!"
 
 
-@pytest.mark.xfail(
-    reason="Future Work: Clear IMDB Info clears at once; the clear page changes nothing"
-)
 def test_save_and_clear_waits_for_the_clear_page(user_client, media_root):
     info = make_imdb()
     with_cover(info, media_root)
@@ -311,9 +306,6 @@ def test_save_and_clear_waits_for_the_clear_page(user_client, media_root):
     assert movie.imdb_info == info
 
 
-@pytest.mark.xfail(
-    raises=ValueError, reason="Future Work: IMDB info without a cover file"
-)
 def test_edit_that_drops_imdb_info_without_a_cover(user_client):
     movie = make_movie(imdb_info=make_imdb())
     post(user_client, movie.id)
@@ -384,9 +376,6 @@ def test_delete_keeps_shared_imdb_info(user_client, media_root):
     assert ImdbInfo.objects.count() == 1
 
 
-@pytest.mark.xfail(
-    raises=ValueError, reason="Future Work: IMDB info without a cover file"
-)
 def test_delete_a_movie_whose_imdb_info_has_no_cover(user_client):
     movie = make_movie(imdb_info=make_imdb())
     assert user_client.post(f"/{movie.id}/delete/").status_code == 302
@@ -407,12 +396,68 @@ def test_clear_page(user_client):
     assert f"With movie 'Alien' (ID={movie.id}) released in 1979" in page
 
 
-def test_clear_goes_to_the_list(user_client):
-    movie = make_movie(imdb_info=make_imdb())
+def test_clear_goes_to_the_list(user_client, media_root):
+    info = make_imdb()
+    cover = with_cover(info, media_root)
+    movie = make_movie(imdb_info=info)
     response = user_client.post(f"/{movie.id}/clear/", {"clear": ""})
     assert response.url == "/"
     movie.refresh_from_db()
-    assert movie.imdb_info is not None  # cleared already, by the edit page
+    assert movie.imdb_info is None
+    assert ImdbInfo.objects.count() == 0
+    assert not cover.exists()
+
+
+def test_clear_keeps_shared_imdb_info(user_client):
+    info = make_imdb()
+    movie = make_movie(imdb_info=info)
+    make_movie("Alien (BR)", format="BR", imdb_info=info)
+    user_client.post(f"/{movie.id}/clear/", {"clear": ""})
+    movie.refresh_from_db()
+    assert movie.imdb_info is None
+    assert ImdbInfo.objects.count() == 1
+
+
+def test_clear_page_does_not_clear_until_posted(user_client):
+    movie = make_movie(imdb_info=make_imdb())
+    user_client.get(f"/{movie.id}/clear/")
+    movie.refresh_from_db()
+    assert movie.imdb_info is not None
+
+
+def test_clear_and_find_clears(user_client):
+    movie = make_movie(imdb_info=make_imdb())
+    user_client.post(f"/{movie.id}/clear/", {"clear_and_find": ""})
+    movie.refresh_from_db()
+    assert movie.imdb_info is None
+    assert ImdbInfo.objects.count() == 0
+
+
+@pytest.mark.parametrize("button", ["clear", "clear_and_find"])
+def test_clearing_an_unknown_movie_is_not_found(user_client, button):
+    assert user_client.post("/99/clear/", {button: ""}).status_code == 404
+
+
+def test_saving_a_deleted_movie_does_not_add_it_again(user_client):
+    assert post(user_client, 99).status_code == 404
+    assert Movie.objects.count() == 0
+
+
+@pytest.mark.parametrize(
+    ("url", "buttons"),
+    [
+        ("/create_update/{}/", ["Back", "Cancel", "Delete"]),
+        ("/{}/clear/", ["Back", "Cancel"]),
+        ("/{}/delete/", ["Cancel"]),
+        ("/find/", ["Cancel"]),
+    ],
+)
+def test_buttons_that_leave_the_page_do_not_submit(user_client, url, buttons):
+    movie = make_movie()
+    page = user_client.get(url.format(movie.id)).content.decode()
+    found = re.findall(r"<button([^>]*)>\s*([^<]*?)\s*</button>", page)
+    types = {text: 'type="button"' in attrs for attrs, text in found}
+    assert {text: types.get(text) for text in buttons} == dict.fromkeys(buttons, True)
 
 
 def test_clear_and_find(user_client):

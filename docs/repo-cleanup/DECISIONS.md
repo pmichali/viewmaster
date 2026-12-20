@@ -89,3 +89,8 @@ Decisions are recorded here once you approve them.
 ## D-020 PostgreSQL moves to 18
 - **Decision:** Viewmaster uses the same major version as the other projects (`squatter`, `timelord`: 18.7).
 - **Approval:** User, 2026-12-20.
+
+## D-021 The group 1 bugs are fixed
+- **Decision:** All of `PROPOSAL.md`, section 12, as an exception to D-003: items 1 to 8, option A (the confirmation page
+  does the clearing), the optional fix, and the three test changes.
+- **Approval:** User, 2026-12-20.

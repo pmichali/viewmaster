@@ -200,6 +200,48 @@ Plan for 18 (done 2026-12-20, except the last item):
 - Cluster: stop the app, `make db-backup`, apply, `make db-restore BACKUP=file START=0`, check, start the app.
 - Later, after some time on 18: remove `db-files`, with its own approval.
 
+## 12. Group 1 bug fixes (added and approved 2026-12-20, D-021)
+An exception to D-003. Paths are under `movie_library/viewmaster/`.
+
+| # | Problem | Change |
+|---|---|---|
+| 1 | Delete or edit gives a server error when the IMDB info has no cover file | `models.py`, `remove_unused`: ask for the path only if there is a cover file |
+| 2 | An unknown movie number gives a server error (edit, delete, clear, clear and find) | `views.py`: `get_object_or_404` |
+| 3 | Find results with an empty title give a server error | `views.py`: start with no matches, so the page says none were found |
+| 4 | An OMDb failure on a search gives a server error | `views.py`: catch `RequestFailed`; `find_results.html`: say the search failed, keeping manual ID, Skip, Back and Cancel. The error text is neither shown nor logged, as it contains the API key |
+| 5 | "Clear IMDB Info" clears before the confirmation page | See below |
+| 6 | "Back" and "Cancel" buttons without a type also submit their form (clear, edit and find pages) | Add `type="button"`. On the edit page, "Back" may save the changes now (not tried in a browser) |
+| 7 | Admin "View on site" names a missing URL | `get_absolute_url` returns `movie-lookup`. Not the edit URL: opened without `movie_id`, saving there would drop the IMDB info |
+| 8 | `MovieImdbCreateEditForm.clean_release` never runs | Remove it. Making it run could reject hidden OMDb values, with no field to correct |
+
+### "Clear IMDB Info" (item 5)
+- **A (recommended):** the edit page saves the other changes and keeps the IMDB info. The clear page does the clearing:
+  "Clear" returns to the list, "Clear and find" goes on to the search. "Back" and "Cancel" keep the info.
+- **B:** no clear page; the button asks "are you sure?" in the browser, then clears. "Clear and find" goes away.
+- **C:** clear at once, as now, and remove the confirmation.
+
+With A, `MovieClearView` sets `imdb_info` to none and calls `remove_unused`.
+
+### Optional
+Saving an edit of a movie that has since been deleted (a stale tab) adds it again as a new movie. With the change, it
+gives "not found".
+
+### Tests
+- Expected failures that become ordinary tests: items 1 (three tests), 2, 3, 4, 5 and 7.
+- Changed tests, which need your approval:
+  - `test_get_absolute_url`: expect `/<id>/lookup/`.
+  - `test_imdb_release_is_checked`: removed with the method.
+  - `test_clear_goes_to_the_list` (option A): expect the info to be cleared.
+- New tests: "clear and find" clears; unknown movie on "clear and find"; the buttons have `type="button"`; the OMDb key is
+  not on the failure page or in the log; the optional item, if chosen.
+
+### Checks and release
+`make check`, `make type-check`, `make test-postgres`; then try the buttons with `make dev-copy`. Release as v0.4.2 with
+group 2, approved separately.
+
+### Seen, not included
+A cover download that fails to connect or times out still gives a server error when saving.
+
 ## Future Work
 Seen while reading the code. Not part of this work; the code has not been run to confirm them.
 

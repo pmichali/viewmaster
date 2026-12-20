@@ -194,10 +194,10 @@
    	  {{ imdb_form.title_name }}
    	  </p> 
       <input id="save" type="submit" value="Save" class="btn btn-primary">
-      <button class="btn btn-warning" onclick="javascript:history.back();">Back</button>
-      <button id="cancelBtn" class="btn btn-info">Cancel</button>
+      <button type="button" class="btn btn-warning" onclick="javascript:history.back();">Back</button>
+      <button type="button" id="cancelBtn" class="btn btn-info">Cancel</button>
   	  {% if movie %}
-  	  	<button id="deleteBtn" class="btn btn-danger">Delete</button>
+  	  	<button type="button" id="deleteBtn" class="btn btn-danger">Delete</button>
   	  	<button type="submit" name="save_and_clear" class="btn btn-secondary">Clear IMDB Info</button>
   	  {% endif %}
     </form>

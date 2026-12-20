@@ -5,7 +5,6 @@ import datetime
 import pytest
 import requests
 from auditlog.models import LogEntry
-from django.urls import NoReverseMatch
 
 from tests.helpers import (
     ALIEN,
@@ -143,9 +142,6 @@ def test_remove_unused_info_whose_cover_file_is_gone(media_root):
     assert ImdbInfo.objects.count() == 0
 
 
-@pytest.mark.xfail(
-    raises=ValueError, reason="Future Work: info without a cover file is not removed"
-)
 def test_remove_unused_info_without_a_cover_file():
     info = make_imdb()
     ImdbInfo.remove_unused(info.id)
@@ -220,13 +216,9 @@ def test_other_orders():
     assert movie.format_order == "BR"
 
 
-@pytest.mark.xfail(
-    raises=NoReverseMatch,
-    reason="Future Work: it names the missing URL movie-update (admin's View on site)",
-)
 def test_get_absolute_url():
     movie = make_movie()
-    assert movie.get_absolute_url() == f"/create_update/{movie.id}/"
+    assert movie.get_absolute_url() == f"/{movie.id}/lookup/"
 
 
 def test_find():

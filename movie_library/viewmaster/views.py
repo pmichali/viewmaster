@@ -7,7 +7,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Avg, Count
 from django.db.models.functions import Lower
 from django.http import HttpResponseRedirect
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.http import urlencode
 from django.views import View
@@ -20,7 +20,7 @@ from django.views.generic.edit import (
     UpdateView,
 )
 
-from .api import search_movies
+from .api import RequestFailed, search_movies
 from .extractors import order_genre_choices
 from .forms import (
     MovieClearForm,
@@ -218,15 +218,24 @@ class MovieFindResultsView(LoginRequiredMixin, View):
     def get_all_candidates(self, request, partial_title, existing_id=0):
         """Obtain all possible candidates and display them."""
         logger.debug("looking for candidates for '%s' (%s)", partial_title, existing_id)
+        matches = []
+        search_failed = False
         if partial_title:
-            results = search_movies(partial_title)
-            success = results.get("Response", "Missing")
-            count = results.get("totalResults", "Unknown")
-            matches = results.get("Search", [])
-            logger.debug(
-                "Success: %s, Count: %s, Actual %d", success, count, len(matches)
-            )
+            try:
+                results = search_movies(partial_title)
+            except RequestFailed:
+                # The error's text holds the API key, so it is not logged
+                logger.error("OMDb search for '%s' failed", partial_title)
+                search_failed = True
+            else:
+                success = results.get("Response", "Missing")
+                count = results.get("totalResults", "Unknown")
+                matches = results.get("Search", [])
+                logger.debug(
+                    "Success: %s, Count: %s, Actual %d", success, count, len(matches)
+                )
         context = {
+            "search_failed": search_failed,
             "matches": matches,
             "count": len(matches),
             "partial_title": partial_title or "",
@@ -286,7 +295,7 @@ class MovieCreateUpdateView(
             dict(request.session),
         )
         identifier = int(kwargs.get("pk", "0"))
-        movie = Movie.find(identifier)
+        movie = get_object_or_404(Movie, pk=identifier) if identifier else None
         movie_changes = self.get_movie_changes(request)
         movie_form = MovieCreateEditForm(movie_changes, instance=movie)
 
@@ -295,6 +304,7 @@ class MovieCreateUpdateView(
                 "viewmaster:movie-clear", kwargs={"pk": identifier}
             )
             logger.debug("User selected to clear IMDB info")
+            # Kept for now: the clear page does the clearing, once confirmed
             imdb_identifier = "unknown"
         else:  # see if user requested IMDB info
             imdb_identifier = request.POST.get("identifier", "unknown")
@@ -314,7 +324,9 @@ class MovieCreateUpdateView(
 
         if movie_form.is_valid():
             previous_imdb_id = None
-            if imdb_identifier == "unknown":
+            if "save_and_clear" in request.POST:
+                imdb_info = movie.imdb_info if movie else None
+            elif imdb_identifier == "unknown":
                 if movie and movie.imdb_info:
                     previous_imdb_id = movie.imdb_info.id
                 logger.debug("No IMDB info or being cleared")
@@ -426,7 +438,7 @@ class MovieCreateUpdateView(
             identifier,
         )
 
-        movie = Movie.objects.get(pk=identifier) if identifier else None
+        movie = get_object_or_404(Movie, pk=identifier) if identifier else None
         self.object = movie
         imdb_info = self.get_movie_info(movie_id)
         form, imdb_form, overridden = self.prepare_forms(movie, imdb_info, title)
@@ -495,7 +507,7 @@ class MovieDeleteView(LoginRequiredMixin, DeleteView):
             kwargs,
         )
         identifier = int(kwargs.get("pk", "0"))
-        movie = Movie.objects.get(pk=identifier)
+        movie = get_object_or_404(Movie, pk=identifier)
         logger.debug("Movie to delete %s (%d)", movie, identifier)
         return render(request, self.template_name, {"movie": movie})
 
@@ -524,6 +536,15 @@ class MovieClearView(LoginRequiredMixin, UpdateView):
     template_name: str = "viewmaster/clear_imdb.html"
     success_url = reverse_lazy("viewmaster:movie-list")
 
+    def form_valid(self, form):
+        """Clear the IMDB info, and remove it if no other movie uses it."""
+        previous = form.instance.imdb_info
+        form.instance.imdb_info = None
+        response = super().form_valid(form)
+        if previous:
+            ImdbInfo.remove_unused(previous.id)
+        return response
+
     def post(self, request, *args, **kwargs):
         """Clear movie's IDMB info."""
         logger.debug(
@@ -531,7 +552,7 @@ class MovieClearView(LoginRequiredMixin, UpdateView):
         )
         if "clear_and_find" in request.POST:
             identifier = int(kwargs.get("pk", "0"))
-            movie = Movie.objects.get(pk=identifier)
+            movie = get_object_or_404(Movie, pk=identifier)
             self.success_url = (
                 reverse("viewmaster:movie-find-results")
                 + f"?{urlencode({'title': movie.title, 'identifier': movie.id})}"
@@ -547,7 +568,7 @@ class MovieClearView(LoginRequiredMixin, UpdateView):
             "GET: REQUEST %s, ARGS %s, KWARGS %s", dict(request.GET), args, kwargs
         )
         identifier = int(kwargs.get("pk", "0"))
-        movie = Movie.objects.get(pk=identifier)
+        movie = get_object_or_404(Movie, pk=identifier)
         logger.debug("Movie to clear %s (%d)", movie, identifier)
         self.object = movie
         form = self.form_class(initial={}, instance=movie)

@@ -57,7 +57,9 @@ td > a:first-child {
 
 {% block content %}
 <h4>Find IMDB results for: '{{ partial_title }}'</h4>
-{% if not matches %}
+{% if search_failed %}
+	<p>The IMDB search failed. Try again later, or enter an IMDB ID.</p>
+{% elif not matches %}
 	<p>No matches found in IMDB.</p>
 {% else %}
 	<table>
@@ -107,9 +109,9 @@ td > a:first-child {
   <button class="btn btn-success" id="manualButton">Use</button>    
 </form>
 <p>
-  <button class="btn btn-primary" onclick="window.location.href='{% url 'viewmaster:movie-create-update' identifier %}?title={{ partial_title|urlencode }}&movie_id=unknown'">Skip</button>
-  <button class="btn btn-warning" onclick="javascript:history.back();">Back</button>
-  <button class="btn btn-info" onclick="window.location.href='{% url 'viewmaster:movie-list' %}'">Cancel</button>
+  <button type="button" class="btn btn-primary" onclick="window.location.href='{% url 'viewmaster:movie-create-update' identifier %}?title={{ partial_title|urlencode }}&movie_id=unknown'">Skip</button>
+  <button type="button" class="btn btn-warning" onclick="javascript:history.back();">Back</button>
+  <button type="button" class="btn btn-info" onclick="window.location.href='{% url 'viewmaster:movie-list' %}'">Cancel</button>
 </p>
 {% endblock %}
 
