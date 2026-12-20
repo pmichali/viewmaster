@@ -6,7 +6,8 @@
   with `make dev-copy`. To do: v0.4.2 with group 2
 - **Group 2 security fixes (D-022):** made and committed 2026-12-20; the user checked a search over
   `https`
-- **Next:** release v0.4.2 (its own approval); later, remove the old `db-files` (its own approval)
+- **Released:** v0.4.2 (groups 1 and 2), deployed 2026-12-20; tagged `V0.4.2`
+- **Next:** group 3 (deployment); later, remove the old `db-files` (its own approval)
 - **Commit status:** steps 1 to 7 are on `master` and pushed to GitHub (`209e9d5`); step 8 is committed on
   `repo-cleanup`, not pushed
 
@@ -122,6 +123,9 @@
 | 2026-12-20 | Group 1 fixes: `make test-postgres` | First not run (Docker errors); after Docker was updated (29.10.2): 277 passed, 2 xfailed |
 | 2026-12-20 | Group 1 buttons in a browser, with `make dev-copy` (by the user) | OK |
 | 2026-12-20 | Group 2: `make check`, `make type-check`, `make test-postgres` | Pass; 282 passed, 1 xfailed |
+| 2026-12-20 | v0.4.2: `make check`, `make type-check`, `make audit`, `make test-postgres` | Pass; 282 passed, 1 xfailed; no known vulnerabilities |
+| 2026-12-20 | `make build` (v0.4.2), `make diff` (only the image tag) | Pass; not deployed |
+| 2026-12-20 | `make deploy` (v0.4.2), with its backup `viewmaster-20261220-102019.sql` | Rolled out; no migrations; 502 for a few seconds, then list (v0.4.2) and login 200 |
 
 ## Unverified
 - The new pod scripts (`exec-into-pod`, `show-pod-log`, `monitor-log`, `delete-pod`) have not been run.
