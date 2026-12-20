@@ -1,12 +1,14 @@
 """Requests to OMDb (answered by the stand-in for requests.get)."""
 
+import traceback
+
 import pytest
 import requests
 
 from tests.helpers import ALIEN, FakeResponse
 from viewmaster.api import RequestFailed, get_movie, lookup_movie, search_movies
 
-BASE = "http://www.omdbapi.com/?apikey=test-key"
+BASE = "https://www.omdbapi.com/?apikey=test-key"
 
 
 def test_search_movies_quotes_the_title(web):
@@ -51,3 +53,27 @@ def test_connection_error(web):
     web.add("omdbapi.com", raises=requests.exceptions.ConnectionError("refused"))
     with pytest.raises(RequestFailed, match=r"connection error .*: refused"):
         get_movie("tt1")
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        requests.exceptions.Timeout,
+        requests.exceptions.ConnectionError,
+        requests.exceptions.TooManyRedirects,
+    ],
+)
+def test_errors_do_not_hold_the_api_key(web, error):
+    web.add("omdbapi.com", raises=error(f"url: {BASE}&i=tt1 (refused)"))
+    with pytest.raises(RequestFailed) as failure:
+        get_movie("tt1")
+    shown = "".join(traceback.format_exception(failure.value))
+    assert "test-key" not in shown
+    assert "www.omdbapi.com/?i=tt1" in str(failure.value)
+
+
+def test_refusal_does_not_hold_the_api_key(web):
+    web.omdb({"Error": "Request limit reached!"}, status_code=401)
+    with pytest.raises(RequestFailed) as failure:
+        get_movie("tt1")
+    assert "test-key" not in str(failure.value)

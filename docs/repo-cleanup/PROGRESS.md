@@ -4,7 +4,9 @@
 - **Last completed checkpoint:** step 8, 2026-12-20
 - **Group 1 bug fixes (D-021):** made and committed 2026-12-20, not released; the user checked the buttons
   with `make dev-copy`. To do: v0.4.2 with group 2
-- **Next:** group 2; later, remove the old `db-files` (its own approval)
+- **Group 2 security fixes (D-022):** made and committed 2026-12-20; the user checked a search over
+  `https`
+- **Next:** release v0.4.2 (its own approval); later, remove the old `db-files` (its own approval)
 - **Commit status:** steps 1 to 7 are on `master` and pushed to GitHub (`209e9d5`); step 8 is committed on
   `repo-cleanup`, not pushed
 
@@ -119,6 +121,7 @@
 | 2026-12-20 | Group 1 fixes: `make check`, `make type-check`, `make test` | Pass; 276 passed, 1 skipped, 2 xfailed |
 | 2026-12-20 | Group 1 fixes: `make test-postgres` | First not run (Docker errors); after Docker was updated (29.10.2): 277 passed, 2 xfailed |
 | 2026-12-20 | Group 1 buttons in a browser, with `make dev-copy` (by the user) | OK |
+| 2026-12-20 | Group 2: `make check`, `make type-check`, `make test-postgres` | Pass; 282 passed, 1 xfailed |
 
 ## Unverified
 - The new pod scripts (`exec-into-pod`, `show-pod-log`, `monitor-log`, `delete-pod`) have not been run.

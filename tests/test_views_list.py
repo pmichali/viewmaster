@@ -331,7 +331,6 @@ def test_find_results_when_omdb_fails(user_client, web, caplog, monkeypatch):
     assert "apikey" not in caplog.text
 
 
-@pytest.mark.xfail(reason="Future Work: find_results.html shows OMDb titles with |safe")
 def test_find_results_escape_titles(user_client, web):
     web.omdb(
         {

@@ -223,9 +223,8 @@ class MovieFindResultsView(LoginRequiredMixin, View):
         if partial_title:
             try:
                 results = search_movies(partial_title)
-            except RequestFailed:
-                # The error's text holds the API key, so it is not logged
-                logger.error("OMDb search for '%s' failed", partial_title)
+            except RequestFailed as rf:
+                logger.error("OMDb search for '%s' failed: %s", partial_title, rf)
                 search_failed = True
             else:
                 success = results.get("Response", "Missing")

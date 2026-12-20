@@ -94,3 +94,8 @@ Decisions are recorded here once you approve them.
 - **Decision:** All of `PROPOSAL.md`, section 12, as an exception to D-003: items 1 to 8, option A (the confirmation page
   does the clearing), the optional fix, and the three test changes.
 - **Approval:** User, 2026-12-20.
+
+## D-022 The group 2 security fixes are made
+- **Decision:** OMDb titles are escaped (`|safe` removed), OMDb is called over `https`, and the API key is left out of
+  error messages. An exception to D-003.
+- **Approval:** User, 2026-12-20.
