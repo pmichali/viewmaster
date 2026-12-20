@@ -164,7 +164,7 @@ Seen while reading the code. Not part of this work; the code has not been run to
 - The list has no paging; all movies and covers are on one page.
 
 **Likely bugs**
-- The LOGOUT link is a GET request, which Django 5.0 and later refuses.
+- **Confirmed broken (user, 2026-12-19):** logout. The link is a GET request, which Django 5.0 and later refuses.
 - Find results fail if the title is empty (`matches` is not set).
 - `MovieImdbCreateEditForm.clean_release` is for a field the form does not have, so it never runs.
 - `STATICFILES_STORAGE` was removed in Django 5.1, so the WhiteNoise storage setting is ignored (`STORAGES` replaces it).
