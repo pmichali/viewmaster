@@ -43,9 +43,24 @@ Latest versions on PyPI, 2026-12-19. "Now" is what `pyproject.toml` asks for.
 | `pytest`, `pytest-django`, `pytest-cov` (dev) | none | 9.2, 4.14, 7.1 | |
 | `ruff`, `ty`, `pre-commit` (dev) | -, -, 4.2 | 0.17.7, 1.4 or later, 4.7 | As the other projects |
 
-Remove: `poetry`, `pylint`, `black`, `simplejson` (its only import is commented out) and `psycopg`.
+Remove: `poetry`, `pylint`, `black`, `simplejson` (its only import is commented out) and `psycopg`. `pylint` and `black`
+are removed in step 5, when Ruff replaces them (D-014).
 
-- Release notes for the major versions have not been read yet. That is the first task of step 4.
+- Release notes read 2026-12-19 (step 4). What matters here:
+  - `django` 6.1: Python 3.12+, PostgreSQL 15+ (we have 16.3). Nothing listed for the views, forms or `ImageField` the
+    app uses. The blank choice in select lists gets a new label (`BLANK_CHOICE_LABEL`), and the admin's form layout
+    changes. 6.1.2 to 6.1.4 have security fixes, one of them high (SQL injection in `range` and `in` lookups).
+  - `django-auditlog` 3.x: migrations `0013` to `0017`. `0015` changes `LogEntry.changes` from text to JSON in place
+    (unless `AUDITLOG_TWO_STEP_MIGRATION` is set); this fails if a stored value is not valid JSON, so it is tried on a
+    copy of the backup first. The others add columns (`cid`, `remote_port`, `actor_email`) and change an index. No
+    settings are required. Django 6.1 is supported from 3.4.2.
+  - `django-debug-toolbar` 6 to 9: no settings, URL or middleware changes for the way it is used; no migrations with
+    the default store.
+  - `gunicorn` 23 to 27: no change of default workers or timeouts; stricter request parsing (requests with bad framing
+    get 400). Watch nginx's log for new 400s after deploying.
+  - `pillow` 12 and 13: nothing that affects `ImageField`; many security fixes for decoding images.
+  - `whitenoise` 6.8 to 6.12: no breaking changes; Django 6.1 is not yet listed as supported (only in its unreleased
+    notes), so the tests and the built image are the check.
 - `ty` is added, as in the other projects (step 5). Real errors are fixed. False reports, which are likely as `ty` knows little
   about Django, are silenced as narrowly as possible, each with its reason.
 - `runserver.bash` runs `migrate` when the pod starts, so the `auditlog` migrations change the live database on deploy. Before
@@ -164,7 +179,8 @@ Seen while reading the code. Not part of this work; the code has not been run to
 - The list has no paging; all movies and covers are on one page.
 
 **Likely bugs** (each has an expected-failure test since step 3)
-- **Confirmed broken (user, 2026-12-19):** logout. The link is a GET request, which Django 5.0 and later refuses.
+- **Fixed in v0.4.0 (D-013):** logout. The link was a GET request, which Django 5.0 and later refuses; it is now a form
+  that posts, and returns to the list.
 - Find results fail if the title is empty (`matches` is not set).
 - `MovieImdbCreateEditForm.clean_release` is for a field the form does not have, so it never runs.
 - `STATICFILES_STORAGE` was removed in Django 5.1, so the WhiteNoise storage setting is ignored (`STORAGES` replaces it).

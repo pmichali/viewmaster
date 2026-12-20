@@ -11,11 +11,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/code \
     PATH="/code/.venv/bin:$PATH"
 
-# The system library that psycopg 3 needs; Django uses that driver when it is installed
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpq5 \
-    && rm -rf /var/lib/apt/lists/*
-
 COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /bin/uv
 
 WORKDIR /code

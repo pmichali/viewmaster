@@ -182,12 +182,28 @@ def test_list_shows_the_user(user_client):
     assert "User: editor" in user_client.get("/").content.decode()
 
 
-@pytest.mark.xfail(reason="Future Work: logout is a GET, which Django 5 and later refuses (D-013)")
-def test_logout_link_signs_out(user_client):
+def logout_form(page):
+    """The action and hidden fields of the list page's LOGOUT form."""
+    form = re.search(r'<form method="post" action="([^"]+)" id="logout_form">(.*?)</form>', page, re.S)
+    fields = dict(re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)"', form.group(2)))
+    return form.group(1), fields
+
+
+def test_logout_signs_out_and_returns_to_the_list(user_client):
     page = user_client.get("/").content.decode()
-    link = re.search(r'<a href="([^"]+)">LOGOUT</a>', page).group(1)
-    user_client.get(link)
+    assert "LOGOUT</button>" in page
+    action, fields = logout_form(page)
+    assert action == "/admin/logout/"
+    response = user_client.post(action, fields)
+    assert response.status_code == 302
+    assert response.url == "/"
     assert "_auth_user_id" not in user_client.session
+
+
+def test_logout_needs_post(user_client):
+    """Django 5.0 and later refuse a GET, so a link cannot sign out."""
+    assert user_client.get("/admin/logout/").status_code == 405
+    assert "_auth_user_id" in user_client.session
 
 
 # Finding a movie in OMDb

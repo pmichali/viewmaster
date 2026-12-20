@@ -57,3 +57,13 @@ Decisions are recorded here once you approve them.
 ## D-013 The logout fix is part of v0.4.0
 - **Decision:** Fix logout with the package updates (step 4), as an exception to D-003.
 - **Approval:** User, 2026-12-19.
+
+## D-014 pylint and black are removed in step 5
+- **Decision:** They stay until Ruff replaces them in step 5, instead of being removed with the other packages in step 4.
+- **Why:** So that `make check` keeps working in between.
+- **Approval:** User, 2026-12-19.
+
+## D-015 The static files storage stays as it is in v0.4.0
+- **Decision:** The ignored `STATICFILES_STORAGE` setting is not replaced by `STORAGES` in this work; it stays in Future
+  Work (D-003).
+- **Approval:** User, 2026-12-19.

@@ -1,9 +1,9 @@
 # Repository Cleanup - Progress
 
 ## Current State
-- **Last completed checkpoint:** step 3, 2026-12-19
-- **Next:** step 4, on your approval
-- **Commit status:** steps 1 to 3 committed on `repo-cleanup`; `V0.3.5` tagged locally; nothing pushed to Git
+- **Last completed checkpoint:** step 4, 2026-12-19 (v0.4.0 not released)
+- **Next:** the v0.4.0 release (tag, build, backup, deploy), each on your approval; then step 5
+- **Commit status:** steps 1 to 4 committed on `repo-cleanup`; `V0.3.5` tagged locally; nothing pushed to Git
 
 ## Done by the user (2026-12-19)
 - `VIEWMASTER_SECRETS_DIR` and `VIEWMASTER_BACKUP_DIR` added to `~/.profile`.
@@ -22,10 +22,18 @@
 - 14 expected failures (`xfail`, strict), each a Future Work item in `PROPOSAL.md`. Five are new (marked "found by the
   tests").
 
-## Notes for step 4
-- Read the release notes of the major updates first (`PROPOSAL.md`, section 2).
-- The logout test (`tests/test_views_list.py`) is an expected failure; the fix makes it pass, so remove its `xfail`.
-  Likewise for the WhiteNoise `STORAGES` test if that is fixed then. Strict `xfail` makes a test that starts to pass fail.
+## Notes on step 4
+- Release notes read; findings in `PROPOSAL.md`, section 2.
+- Updated: Django 6.1.4, django-auditlog 3.4.3, gunicorn 27.0.1, Pillow 13.0.0, django-debug-toolbar 9.0.0,
+  WhiteNoise 6.12.0, psycopg2-binary 2.9.13, requests 2.34.2 (written as minimum versions; `uv.lock` fixes them).
+- Removed: `psycopg` (D-005) and `simplejson`; the Dockerfile no longer installs `libpq5`. `pylint` and `black` stay
+  until step 5 (D-014). The static files storage stays as it is (D-015).
+- Logout (D-013): the LOGOUT link is now a form that posts to the admin's logout, and returns to the list. Its test is
+  no longer an expected failure; a second test checks that a GET does not sign out.
+- The auditlog migrations `0013` to `0017` change the live database when the new pod starts (`runserver.bash` runs
+  `migrate`). Tried on a copy of `viewmaster-20261219-195547.sql`: all applied; 1088 log entries converted to JSON, all
+  read back; 700 movies; the list page works.
+- After deploying: look in nginx's log for new 400 responses (gunicorn's stricter request parsing).
 
 ## Steps
 | Step | What | Status |
@@ -34,7 +42,7 @@
 | 1 | uv, one `Makefile`, Dockerfile, `set-version`, Django 6.0.11 | Done 2026-12-19; released as v0.3.5, tagged `V0.3.5` |
 | 2 | Scripts, environment variables, backup and local database | Done 2026-12-19; no release |
 | 3 | Unit tests | Done 2026-12-19; no release |
-| 4 | Package updates and removals, and the logout fix | To do |
+| 4 | Package updates and removals, and the logout fix | Done 2026-12-19; v0.4.0 not released yet |
 | 5 | Ruff (and `ty`) | To do |
 | 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | To do |
 
@@ -61,6 +69,11 @@
 | 2026-12-19 | Step 3: `make test-postgres` (PostgreSQL 16.3 container) | 252 passed, 14 xfailed; no container left |
 | 2026-12-19 | Step 3: `make coverage` | 98% of the Python code |
 | 2026-12-19 | Step 3: `make check` | Fails as before, only on `views.py` (too-many-branches); black passes |
+| 2026-12-19 | Step 4: `make test`, `make test-postgres` | 253 passed, 1 skipped, 13 xfailed; 254 passed, 13 xfailed |
+| 2026-12-19 | Step 4: `make check` | Fails as before, only on `views.py` (too-many-branches) |
+| 2026-12-19 | Step 4: `make build-local`, then the image on a temporary PostgreSQL 16.3 | Pass: all migrations; Django 6.1.4, `psycopg2`; list, static file, sign-in, find page, logout by POST (returns to the list) |
+| 2026-12-19 | Step 4: migrations on a copy of the 19:55 backup (`scripts/dev-copy`, made-up `dev.env`) | Pass: auditlog `0013`-`0017`; 1088 entries now JSON; 700 movies; list page 200 |
+| 2026-12-19 | Step 4: `make set-version VERSION=0.4.0`, `scripts/set-version --check` | 0.4.0 |
 
 ## Unverified
 - `make db-restore` and `make deploy` (with its backup) have not been run against the cluster.
