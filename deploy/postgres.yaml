@@ -71,6 +71,18 @@ spec:
           ports:
             - containerPort: 5432
               name: postgres
+          # Readiness only, so that a slow recovery is never cut off. Over TCP, which the
+          # temporary server of a first start does not open.
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1"]
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
           volumeMounts:
             - name: viewmaster-data
               # Version 18 images expect their volume here, not in /var/lib/postgresql/data as before.

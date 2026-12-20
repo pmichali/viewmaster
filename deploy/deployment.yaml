@@ -40,6 +40,24 @@ spec:
           ports:
             - containerPort: 8080
               name: app
+          # Ready once gunicorn listens; up to 5 minutes is allowed for migrations first
+          startupProbe:
+            tcpSocket:
+              port: app
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: app
+          livenessProbe:
+            tcpSocket:
+              port: app
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
           volumeMounts:
             - name: viewmaster-app-data
               mountPath: /vol/web
@@ -49,10 +67,22 @@ spec:
             - configMapRef:
                 name: viewmaster-cm
         - name: nginx
-          image: nginx:latest
+          image: nginx:1.31.11
           ports:
             - containerPort: 80
               name: nginx
+          readinessProbe:
+            tcpSocket:
+              port: nginx
+          livenessProbe:
+            tcpSocket:
+              port: nginx
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
           volumeMounts:
             - name: viewmaster-app-data
               mountPath: /vol/web

@@ -141,7 +141,13 @@ if "viewmaster" in HOSTNAME:
     STATIC_ROOT = "/vol/web/static"
 else:
     STATIC_ROOT = str(BASE_DIR / "public/static")
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+# Static file names change with their content, as browsers keep them for a year (nginx)
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    },
+}
 
 # For cover images
 if "viewmaster" in HOSTNAME:

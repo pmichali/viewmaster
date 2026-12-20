@@ -3,7 +3,7 @@
 import runpy
 from pathlib import Path
 
-import pytest
+from django.core.management import call_command
 
 SETTINGS = (
     Path(__file__).parent.parent / "movie_library" / "movie_library" / "settings.py"
@@ -89,9 +89,14 @@ def test_folders_in_the_pod(monkeypatch):
     assert settings["MEDIA_ROOT"] == "/vol/web/media"
 
 
-@pytest.mark.xfail(
-    reason="Future Work: Django 5.1 removed STATICFILES_STORAGE; STORAGES replaces it"
-)
-def test_static_files_are_compressed_by_whitenoise(settings):
-    backend = settings.STORAGES["staticfiles"]["BACKEND"]
+def test_static_files_are_compressed_by_whitenoise(monkeypatch):
+    backend = load(monkeypatch)["STORAGES"]["staticfiles"]["BACKEND"]
     assert backend == "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
+
+def test_static_files_can_be_collected(monkeypatch, settings, tmp_path):
+    """The pod does this as it starts; a file that names a missing one stops it."""
+    settings.STORAGES = load(monkeypatch)["STORAGES"]
+    settings.STATIC_ROOT = str(tmp_path)
+    call_command("collectstatic", interactive=False, verbosity=0)
+    assert list(tmp_path.glob("bootstrap/css/bootstrap.min.*.css"))

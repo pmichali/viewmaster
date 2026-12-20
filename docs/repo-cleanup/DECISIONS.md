@@ -99,3 +99,8 @@ Decisions are recorded here once you approve them.
 - **Decision:** OMDb titles are escaped (`|safe` removed), OMDb is called over `https`, and the API key is left out of
   error messages. An exception to D-003.
 - **Approval:** User, 2026-12-20.
+
+## D-023 The group 3 deployment fixes are made
+- **Decision:** `PROPOSAL.md`, section 13, A to F, the test change, and reading the containers' memory use. An exception
+  to D-003.
+- **Approval:** User, 2026-12-20.

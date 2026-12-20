@@ -242,6 +242,66 @@ group 2, approved separately.
 ### Seen, not included
 A cover download that fails to connect or times out still gives a server error when saving.
 
+## 13. Group 3 deployment fixes (added and approved 2026-12-20, D-023)
+An exception to D-003.
+
+### A. Static files setting
+`STATICFILES_STORAGE` is ignored, so CSS and JavaScript keep their names, while nginx tells browsers to keep them for a
+year. After a change, a browser may go on using the old file.
+- `settings.py`: replace it with `STORAGES`, using WhiteNoise's `CompressedManifestStaticFilesStorage` (file names then
+  change with the content).
+- **This alone would stop the pod from starting.** The two Bootstrap files name source maps that are not in the repo, and
+  `collectstatic` fails on that (tried 2026-12-20). Remove the `sourceMappingURL` line from both; on a copy,
+  `collectstatic` then succeeds. The other choice is to add the two `.map` files.
+- `tests/settings.py` uses plain storage, as pages would otherwise need `collectstatic` first.
+
+### B. Log level name
+- Rename `LOGLEVEL` to `DJANGO_LOG_LEVEL` in both configmaps. No change in what is logged now; the debug configmap's
+  "debug" already follows from `DEBUG`.
+
+### C. nginx version
+- `nginx:1.31.11`, the version running now, instead of `nginx:latest`. Updates then become a deliberate change.
+
+### D. Health checks
+TCP checks, which need no code, do not load the database, and are not refused if `ALLOWED_HOSTS` is narrowed later.
+
+| Container | Checks |
+|---|---|
+| `app` | Startup (up to 5 minutes, for migrations), readiness and liveness on port 8080 |
+| `nginx` | Readiness and liveness on port 80 |
+| `postgres` | Readiness only, with `pg_isready`, so that a slow recovery is never cut off |
+
+The pod is then ready only when the app answers, so a deploy no longer gives 502s. It is still down for that time.
+
+### E. Resource limits
+Memory requests and limits, CPU requests only. The cluster has no metrics API, so these were checked against a reading
+of each container on 2026-12-20 (peaks: `app` 89 MiB, `nginx` 13 MiB, `postgres` 184 MiB):
+
+| Container | Memory request / limit | CPU request |
+|---|---|---|
+| `app` | 256Mi / 512Mi | 100m |
+| `nginx` | 32Mi / 128Mi | 20m |
+| `postgres` | 256Mi / 1Gi | 100m |
+
+### F. Optional: nginx page cache
+`nginx-config.yaml` caches pages for 10 minutes. From the configuration, the find results reached from a movie can be
+cached, including "search failed", so a retry would show the old page (not reproduced). Recommended: remove the four
+`proxy_cache` lines. Static and cover files are served as before.
+
+### Not included
+Kustomize and a maintenance page: more work, with little gain for one app at home.
+
+### Tests
+- The expected failure for the static files storage becomes an ordinary test. It must read the app's settings instead of
+  the test settings, **a change that needs your approval**.
+- New: `collectstatic` succeeds with the app's storage; the configmaps use the name the app reads; no image is `latest`.
+
+### Checks and release
+`make check`, `make type-check`, `make test-postgres`, `make build-local`, then the image on a temporary database. Release
+as v0.4.3. `make diff` and `make deploy` cover only `deployment.yaml`, so the configmaps, `nginx-config.yaml` and
+`postgres.yaml` are each compared, shown to you and applied separately. `postgres.yaml` restarts the database, after a
+backup.
+
 ## Future Work
 Seen while reading the code. Not part of this work; the code has not been run to confirm them.
 

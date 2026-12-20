@@ -38,3 +38,20 @@ def test_local_postgres_is_like_the_cluster():
     locale = "--locale-provider=builtin --locale=C.UTF-8"
     assert locale in deploy
     assert locale in local
+
+
+def test_images_are_fixed_versions():
+    for name in ["deployment.yaml", "postgres.yaml"]:
+        text = (PROJECT / "deploy" / name).read_text(encoding="utf-8")
+        for image in re.findall(r"image: (\S+)", text):
+            tag = image.partition(":")[2]
+            assert tag, image
+            assert tag != "latest", image
+
+
+def test_configmaps_set_the_log_level_that_the_app_reads():
+    settings = PROJECT / "movie_library/movie_library/settings.py"
+    assert '"DJANGO_LOG_LEVEL"' in settings.read_text(encoding="utf-8")
+    for name in ["viewmaster-configmap.yaml", "viewmaster-configmap-debug.yaml"]:
+        text = (PROJECT / "deploy" / name).read_text(encoding="utf-8")
+        assert "  DJANGO_LOG_LEVEL:" in text

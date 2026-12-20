@@ -38,6 +38,11 @@ else:
     }
 
 SECRET_KEY = "test-only"
+# Plain names, so that pages do not need collectstatic first
+STORAGES = {
+    **STORAGES,  # noqa: F405
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 MEDIA_ROOT = str(_TEMP / "media")
 STATIC_ROOT = str(_TEMP / "static")
 Path(STATIC_ROOT).mkdir()  # WhiteNoise warns on each request if it is missing
