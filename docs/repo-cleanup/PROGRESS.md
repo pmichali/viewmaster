@@ -10,7 +10,8 @@
 - **Group 3 deployment fixes (D-023):** committed 2026-12-20; released as v0.4.3 on 2026-12-20, tagged `V0.4.3`
 - **Group 4 performance fixes (D-024):** committed 2026-12-20. The user tried them; then
   asked for an "X" that clears the search box, and for the measuring notes in `DEVELOPMENT.md`. The user checked the "X"
-- **Next:** release v0.4.4 (`PROPOSAL.md`, section 14); later, remove the old `db-files` (its own approval)
+- **Released:** v0.4.4 (group 4), deployed 2026-12-20, tagged `V0.4.4`
+- **Next:** group 5 (security for exposure) when wanted; later, remove the old `db-files` (its own approval)
 - **Commit status:** steps 1 to 7 are on `master` and pushed to GitHub (`209e9d5`); step 8 is committed on
   `repo-cleanup`, not pushed
 
@@ -137,6 +138,8 @@
 | 2026-12-20 | Database check fix applied, with backup `viewmaster-20261220-105743.sql` | Pod ready; no errors in the postgres log; list and login 200 |
 | 2026-12-20 | Group 4: `make check`, `make type-check`, `make test-postgres`, `make build-local` | Pass; 296 passed |
 | 2026-12-20 | Group 4: queries with 700 made-up movies and details shown, mode change and search | 8 (were 708); 0.11 to 0.14 s (were 0.28) |
+| 2026-12-20 | v0.4.4: checks, `make audit`, `make build`, `make diff` (only the image tag) | Pass; 298 passed; not deployed |
+| 2026-12-20 | `make deploy` (v0.4.4), with its backup `viewmaster-20261220-112352.sql` | Rolled out; list (v0.4.4), login and static files 200; no errors in the logs |
 
 ## Unverified
 - The new pod scripts (`exec-into-pod`, `show-pod-log`, `monitor-log`, `delete-pod`) have not been run.
