@@ -2,9 +2,9 @@
 
 ## Current State
 - **Last completed checkpoint:** step 6; step 7 in progress, 2026-12-19
-- **Next:** finish step 7 (commit, tag, merge into `master`, check the alerts), then step 8
-- **Commit status:** steps 1 to 6 are on `master`, pushed by the user; v0.4.1 and `make audit` are committed, and `V0.4.1` tagged; nothing of this
-  is pushed
+- **Next:** the user merges and pushes; check that GitHub rescans and closes the alerts (step 7). Then step 8
+- **Commit status:** `master` on GitHub has v0.4.1 (`8373fae`); the `asgiref` and `charset-normalizer` update is
+  committed on `repo-cleanup`, not pushed
 
 ## Done by the user (2026-12-19)
 - `VIEWMASTER_SECRETS_DIR` and `VIEWMASTER_BACKUP_DIR` added to `~/.profile`.
@@ -48,6 +48,10 @@
   `certifi`, `idna`, `sqlparse` and `urllib3` (in the image), `filelock` and `virtualenv` (`pre-commit` only).
 - All six updated, with `distlib`, `packaging` and `python-discovery`. Every alert's fixed version is met; GitHub
   confirms only after the change is on `master` there.
+
+- 2026-12-20: the 67 alerts were still open. GitHub's last "Graph Update" run was on `00ccca3`, before the fix, so its
+  dependency list has the old versions. To start a new run, `asgiref` and `charset-normalizer` were updated (no
+  release).
 
 ## Steps
 | Step | What | Status |
@@ -102,6 +106,7 @@
 | 2026-12-19 | Step 7: `make check`, `make type-check`, `pre-commit` with new hook environments, `make test-postgres`, `make build-local` (v0.4.1) | Pass; 255 passed, 13 xfailed |
 | 2026-12-19 | `make deploy` (v0.4.1), with its backup `viewmaster-20261219-220256.sql` | Rolled out; 502 for a few seconds, then list (v0.4.1) and login 200 |
 | 2026-12-19 | `make audit` | No known vulnerabilities |
+| 2026-12-20 | After updating `asgiref` and `charset-normalizer`: `make check`, `make type-check`, `make audit`, `make test-postgres`, `make build-local` | Pass; 256 passed, 13 xfailed; no known vulnerabilities |
 
 ## Unverified
 - `make db-restore` and `make deploy` (with its backup) have not been run against the cluster.
