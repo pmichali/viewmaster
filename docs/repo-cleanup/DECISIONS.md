@@ -76,3 +76,7 @@ Decisions are recorded here once you approve them.
 ## D-017 GitHub's vulnerability warnings are a task of this work
 - **Decision:** Step 7 (`PROPOSAL.md`, section 10).
 - **Approval:** User, 2026-12-19.
+
+## D-018 The PostgreSQL upgrade is a task of this work
+- **Decision:** Step 8 (`PROPOSAL.md`, section 11). Whether to move to 18 is not yet decided.
+- **Approval:** User, 2026-12-19.

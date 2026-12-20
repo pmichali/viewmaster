@@ -2,7 +2,7 @@
 
 ## Current State
 - **Last completed checkpoint:** step 6, 2026-12-19
-- **Next:** step 7, on your approval
+- **Next:** step 7 or 8, on your approval
 - **Commit status:** steps 1 to 4 committed on `repo-cleanup` and pushed to `origin` and `upstream` (GitHub) by the user;
   steps 5 and 6 committed, not pushed
 
@@ -54,6 +54,7 @@
 | 5 | Ruff (and `ty`) | Done 2026-12-19; no release |
 | 6 | `OVERVIEW.md`, `DEVELOPMENT.md` and the other documents | Done 2026-12-19; no release |
 | 7 | GitHub's vulnerability warnings | To do |
+| 8 | PostgreSQL upgrade | To do |
 
 ## Checks Last Run
 | Date | Check | Result |

@@ -177,6 +177,16 @@ still has the old `pyproject.toml`; `repo-cleanup` has newer packages and `uv.lo
 2. Merge `repo-cleanup` into `master` and push, then see which alerts remain.
 3. Update or dismiss the rest, each with its reason.
 
+## 11. PostgreSQL upgrade (added 2026-12-19, step 8)
+The cluster, `make dev` and `make test-postgres` use 16.3. The latest 16.x found on 2026-12-19 was 16.16 (check again
+when doing this). `squatter` and `timelord` use 18.7.
+
+1. Update to the latest 16.x: the data stays in place. Read the release notes from 16.4 on for steps needed afterwards,
+   take a backup, and try it with `make test-postgres` and `make dev-copy`. Then change `deploy/postgres.yaml`,
+   `POSTGRES_IMAGE` in the `Makefile`, and the versions in the documents.
+2. Decide whether to move to 18, to match the other projects. That is a major upgrade (dump and restore), with its own
+   plan and approval.
+
 ## Future Work
 Seen while reading the code. Not part of this work; the code has not been run to confirm them.
 
@@ -210,6 +220,6 @@ Seen while reading the code. Not part of this work; the code has not been run to
 
 **Deployment**
 - The configmaps set `LOGLEVEL`, but the app reads `DJANGO_LOG_LEVEL` (found while writing the documents).
-- `nginx:latest` is not a fixed version; PostgreSQL 16.3 is behind the latest 16.x.
+- `nginx:latest` is not a fixed version. (The PostgreSQL version is step 8.)
 - The pods have no health checks or resource limits.
 - The deploy files could become kustomize overlays, with a maintenance page, as in the other projects.
